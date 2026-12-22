@@ -1,0 +1,339 @@
+{
+ "version": 2,
+ "theme": "diken",
+ "title": "Diken Delivery",
+ "pixelArt": true,
+ "style": "retro pixel art from the earlier Diken Delivery game, enlarged with nearest-neighbour",
+ "colors": {
+  "background": "#a9dcf5",
+  "fog": "#a9dcf5",
+  "title": "#ffffff",
+  "accent": "#ec2028",
+  "brand": {
+   "red": "#ec2028",
+   "blue": "#214fa3",
+   "orange": "#f26e23",
+   "lime": "#c2d536",
+   "cream": "#dbd2bf"
+  }
+ },
+ "scene": {
+  "wallHeight": 6,
+  "laneLines": false,
+  "fogNear": 40,
+  "fogFar": 72,
+  "floorTint": "#ffffff",
+  "blockedStrip": "#ec2028",
+  "jumpStrip": "#ffe14a",
+  "ground": "#d5ccb8",
+  "bob": 0.02
+ },
+ "sounds": {
+  "hit_thud": "sfx_crash.mp3",
+  "heart_lost": "sfx_siren.mp3",
+  "near_miss_whoosh": "sfx_horn.mp3",
+  "gem_ping": "sfx_cash.mp3",
+  "ui_start": "sfx_pickup.mp3",
+  "music": "music.m4a"
+ },
+ "images": [
+  {
+   "id": "runner",
+   "file": "runner.png",
+   "purpose": "the delivery captain on his scooter, from behind",
+   "width": 272,
+   "height": 512,
+   "transparent": true,
+   "tile": "none",
+   "fallback": "#ec2028",
+   "world": [
+    0.95,
+    1.788
+   ],
+   "baseMargin": 0,
+   "variants": [
+    {
+     "file": "runner.png",
+     "width": 272,
+     "height": 512,
+     "world": [
+      0.95,
+      1.788
+     ],
+     "source": "rider_u"
+    }
+   ]
+  },
+  {
+   "id": "pillar",
+   "file": "pillar.png",
+   "purpose": "one-lane traffic: a car",
+   "width": 560,
+   "height": 820,
+   "transparent": true,
+   "tile": "none",
+   "fallback": "#f2b705",
+   "world": [
+    1.45,
+    2.123
+   ],
+   "baseMargin": 0,
+   "variants": [
+    {
+     "file": "pillar.png",
+     "width": 560,
+     "height": 820,
+     "world": [
+      1.45,
+      2.123
+     ],
+     "source": "car_taxi_u"
+    },
+    {
+     "file": "pillar_2.png",
+     "width": 560,
+     "height": 944,
+     "world": [
+      1.45,
+      2.444
+     ],
+     "source": "car_sedan2_u"
+    },
+    {
+     "file": "pillar_3.png",
+     "width": 560,
+     "height": 868,
+     "world": [
+      1.45,
+      2.248
+     ],
+     "source": "car_sports_u"
+    },
+    {
+     "file": "pillar_4.png",
+     "width": 560,
+     "height": 888,
+     "world": [
+      1.45,
+      2.299
+     ],
+     "source": "car_police_u"
+    }
+   ]
+  },
+  {
+   "id": "boulder",
+   "file": "boulder.png",
+   "purpose": "one-lane traffic: motorbike or car",
+   "width": 560,
+   "height": 976,
+   "transparent": true,
+   "tile": "none",
+   "fallback": "#3558b8",
+   "world": [
+    1.3,
+    2.266
+   ],
+   "baseMargin": 0,
+   "variants": [
+    {
+     "file": "boulder.png",
+     "width": 560,
+     "height": 976,
+     "world": [
+      1.3,
+      2.266
+     ],
+     "source": "car_moto_u"
+    },
+    {
+     "file": "boulder_2.png",
+     "width": 560,
+     "height": 692,
+     "world": [
+      1.3,
+      1.606
+     ],
+     "source": "car_sedan_u"
+    }
+   ],
+   "spin": false
+  },
+  {
+   "id": "gate",
+   "file": "gate.png",
+   "purpose": "two-lane traffic, one vehicle per blocked lane",
+   "width": 560,
+   "height": 792,
+   "transparent": true,
+   "tile": "none",
+   "fallback": "#e9edf2",
+   "world": [
+    1.5,
+    2.121
+   ],
+   "baseMargin": 0,
+   "variants": [
+    {
+     "file": "gate.png",
+     "width": 560,
+     "height": 792,
+     "world": [
+      1.5,
+      2.121
+     ],
+     "source": "car_van_u"
+    },
+    {
+     "file": "gate_2.png",
+     "width": 560,
+     "height": 1052,
+     "world": [
+      1.5,
+      2.818
+     ],
+     "source": "car_ambulance_u"
+    }
+   ]
+  },
+  {
+   "id": "vines",
+   "file": "vines.png",
+   "purpose": "two neighbouring lanes blocked: two big vehicles side by side",
+   "width": 1312,
+   "height": 932,
+   "transparent": true,
+   "tile": "none",
+   "fallback": "#2b4f9e",
+   "world": [
+    3.2,
+    2.273
+   ],
+   "baseMargin": 0,
+   "variants": [
+    {
+     "file": "vines.png",
+     "width": 1312,
+     "height": 932,
+     "world": [
+      3.2,
+      2.273
+     ],
+     "source": "car_bus_u + car_van_u"
+    },
+    {
+     "file": "vines_2.png",
+     "width": 1196,
+     "height": 1052,
+     "world": [
+      3.2,
+      2.815
+     ],
+     "source": "car_ambulance_u + car_bus_u"
+    }
+   ]
+  },
+  {
+   "id": "bump",
+   "file": "bump.png",
+   "purpose": "speed bump across all three lanes: jump it",
+   "width": 1392,
+   "height": 132,
+   "transparent": true,
+   "tile": "none",
+   "fallback": "#f2c200",
+   "world": [
+    4.8,
+    0.45
+   ],
+   "baseMargin": 0
+  },
+  {
+   "id": "gem",
+   "file": "gem.png",
+   "purpose": "tip coin with the D",
+   "width": 256,
+   "height": 256,
+   "transparent": true,
+   "tile": "none",
+   "fallback": "#facc34",
+   "world": [
+    0.5,
+    0.5
+   ],
+   "baseMargin": 0
+  },
+  {
+   "id": "floor",
+   "file": "floor.png",
+   "purpose": "three-lane road, lane dashes baked in",
+   "width": 1024,
+   "height": 1024,
+   "transparent": false,
+   "tile": "y",
+   "fallback": "#3a3d46",
+   "tileWorld": [
+    5.4,
+    5.4
+   ]
+  },
+  {
+   "id": "wall_left",
+   "file": "wall_left.png",
+   "purpose": "street front on one side of the road; signs must read the right way round from the road",
+   "width": 5600,
+   "height": 1200,
+   "transparent": true,
+   "tile": "x",
+   "fallback": "#b9b2a2",
+   "tileWorld": [
+    28,
+    6
+   ]
+  },
+  {
+   "id": "wall_right",
+   "file": "wall_right.png",
+   "purpose": "street front on one side of the road; signs must read the right way round from the road",
+   "width": 5600,
+   "height": 1200,
+   "transparent": true,
+   "tile": "x",
+   "fallback": "#b9b2a2",
+   "tileWorld": [
+    28,
+    6
+   ]
+  },
+  {
+   "id": "backdrop",
+   "file": "backdrop.png",
+   "purpose": "far end of the road: skyline with the Diken Delivery depot",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "tile": "none",
+   "fallback": "#a9dcf5"
+  },
+  {
+   "id": "title",
+   "file": "title.png",
+   "purpose": "key art behind the title and game over; the top 40% is plain sky for the title",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "tile": "none",
+   "fallback": "#a9dcf5"
+  },
+  {
+   "id": "logo",
+   "file": "logo.png",
+   "purpose": "the Diken D with the bolt, shown beside the title",
+   "width": 512,
+   "height": 567,
+   "transparent": true,
+   "tile": "none",
+   "fallback": "#ec2028"
+  }
+ ]
+}

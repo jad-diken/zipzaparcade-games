@@ -1,0 +1,1160 @@
+import { STR } from "./strings.js";
+
+// ---------- world constants ----------
+const WORLD = 2560;
+const ROADS = [480, 1280, 2080];          // road centerlines, both axes
+const ROAD_HALF = 80;                     // half road width (2 lanes of 80)
+const LANE_OFF = 40;
+const MIDBLOCK = [880, 1680];             // zebra crossings between intersections
+const STOPS = [
+  ...ROADS.map(c => ({ c, half: 92 })),   // intersections
+  ...MIDBLOCK.map(c => ({ c, half: 34 })) // mid-block zebras
+];
+const GREEN_T = 8, RED_T = 7;             // pedestrian light phases
+// Diken brand palette
+const BRAND = { red: "#ec2028", blue: "#214fa3", orange: "#f26e23", lime: "#c2d536", cream: "#dbd2bf" };
+const RCOLORS = [BRAND.red, BRAND.orange, BRAND.blue, "#8ab421", "#9b3cb4"];
+
+// restaurants / houses scattered around the city (top-left corners)
+const REST_W = 170, REST_H = 146, HOUSE_W = 130, HOUSE_H = 150;
+const REST_POS = [
+  { x: 120, y: 130 }, { x: 1560, y: 150 }, { x: 640, y: 1440 },
+  { x: 2230, y: 960 }, { x: 1450, y: 2230 }
+];
+const HOUSE_POS = [
+  { x: 660, y: 140 }, { x: 2280, y: 160 }, { x: 130, y: 860 },
+  { x: 930, y: 760 }, { x: 1760, y: 860 }, { x: 170, y: 1560 },
+  { x: 2330, y: 1520 }, { x: 330, y: 2280 }, { x: 880, y: 2230 },
+  { x: 2220, y: 2330 }
+];
+const BUILDINGS = [
+  ...REST_POS.map((p, i) => ({ x: p.x, y: p.y, w: REST_W, h: REST_H, kind: "rest", idx: i })),
+  ...HOUSE_POS.map((p, i) => ({ x: p.x, y: p.y, w: HOUSE_W, h: HOUSE_H, kind: "house", idx: i })),
+  { x: 150, y: 420, w: 210, h: 170, kind: "hq", idx: 0 }
+];
+const N_HOUSES = HOUSE_POS.length;
+
+// filler city blocks, billboards, sidewalk props (deterministic, solid blocks collide)
+const DECOR = [];
+(function () {
+  const dr = mulberry32(0xBEEF);
+  const clearOf = (x, y, w, h, m) =>
+    !ROADS.some(r => x + w > r - ROAD_HALF - m && x < r + ROAD_HALF + m) &&
+    !ROADS.some(r => y + h > r - ROAD_HALF - m && y < r + ROAD_HALF + m) &&
+    !BUILDINGS.some(b => x + w > b.x - m && x < b.x + b.w + m && y + h > b.y - m - 40 && y < b.y + b.h + m) &&
+    !DECOR.some(d => x + w > d.x - m && x < d.x + d.w + m && y + h > d.y - m && y < d.y + d.h + m);
+  // filler blocks
+  let tries = 0;
+  while (DECOR.filter(d => d.kind === "block").length < 14 && tries < 1200) {
+    tries++;
+    const w = 180 + dr() * 90, h = 140 + dr() * 60;
+    const x = 40 + dr() * (WORLD - w - 80), y = 60 + dr() * (WORLD - h - 120);
+    if (!clearOf(x, y, w, h, 46)) continue;
+    DECOR.push({ kind: "block", img: "block" + ((dr() * 4) | 0), x, y, w, h, solid: true });
+  }
+  // billboards near roads
+  let bb = 0; tries = 0;
+  while (bb < 3 && tries < 400) {
+    tries++;
+    const r = ROADS[(dr() * ROADS.length) | 0];
+    const along = 200 + dr() * (WORLD - 400);
+    const side = dr() < 0.5 ? -1 : 1;
+    const x = dr() < 0.5 ? r + side * (ROAD_HALF + 40) : along;
+    const y = x === along ? r + side * (ROAD_HALF + 40) : along;
+    const w = 150, h = 110;
+    if (!clearOf(x, y, w, h, 20)) continue;
+    DECOR.push({ kind: "bill", img: "billboard", x, y, w, h, solid: true });
+    bb++;
+  }
+  // sidewalk props: lamps along roads + scattered hydrants/benches/planters
+  for (const r of ROADS) {
+    for (let a = 260; a < WORLD - 200; a += 460) {
+      for (const side of [-1, 1]) {
+        const off = r + side * (ROAD_HALF + 26);
+        DECOR.push({ kind: "prop", img: "prop0", x: a, y: off - 20, w: 22, h: 46, solid: false });
+        DECOR.push({ kind: "prop", img: "prop0", x: off - 11, y: a + 230, w: 22, h: 46, solid: false });
+      }
+    }
+  }
+  tries = 0; let pr = 0;
+  while (pr < 26 && tries < 700) {
+    tries++;
+    const w = 30, h = 34;
+    const x = 60 + dr() * (WORLD - 160), y = 80 + dr() * (WORLD - 200);
+    if (!clearOf(x, y, w, h, 24)) continue;
+    DECOR.push({ kind: "prop", img: "prop" + (1 + ((dr() * 3) | 0)), x, y, w, h, solid: false });
+    pr++;
+  }
+})();
+
+// ---------- seeded rng ----------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rng = mulberry32(0xD1CE);
+
+// decorative trees (deterministic layout)
+const TREES = [];
+(function () {
+  const lr = mulberry32(0xC17E);
+  let tries = 0;
+  while (TREES.length < 70 && tries < 800) {
+    tries++;
+    const x = 50 + lr() * (WORLD - 100), y = 50 + lr() * (WORLD - 100);
+    if (ROADS.some(r => Math.abs(x - r) < ROAD_HALF + 50)) continue;
+    if (ROADS.some(r => Math.abs(y - r) < ROAD_HALF + 50)) continue;
+    if (BUILDINGS.some(b => x > b.x - 46 && x < b.x + b.w + 46 && y > b.y - 60 && y < b.y + b.h + 30)) continue;
+    if (DECOR.some(d => d.solid && x > d.x - 30 && x < d.x + d.w + 30 && y > d.y - 40 && y < d.y + d.h + 20)) continue;
+    TREES.push({ x, y, s: 12 + lr() * 12 });
+  }
+})();
+
+// ---------- assets ----------
+const IMG = {}, AUD = {};
+const IMG_FILES = {
+  rider_r: "rider_r.png", rider_u: "rider_u.png", rider_d: "rider_d.png",
+  sedan_r: "car_sedan_r.png", sedan_u: "car_sedan_u.png", sedan_d: "car_sedan_d.png",
+  sedan2_r: "car_sedan2_r.png", sedan2_u: "car_sedan2_u.png", sedan2_d: "car_sedan2_d.png",
+  taxi_r: "car_taxi_r.png", taxi_u: "car_taxi_u.png", taxi_d: "car_taxi_d.png",
+  van_r: "car_van_r.png", van_u: "car_van_u.png", van_d: "car_van_d.png",
+  bus_r: "car_bus_r.png", bus_u: "car_bus_u.png", bus_d: "car_bus_d.png",
+  police_r: "car_police_r.png", police_u: "car_police_u.png", police_d: "car_police_d.png",
+  sports_r: "car_sports_r.png", sports_u: "car_sports_u.png", sports_d: "car_sports_d.png",
+  ambulance_r: "car_ambulance_r.png", ambulance_u: "car_ambulance_u.png", ambulance_d: "car_ambulance_d.png",
+  moto_r: "car_moto_r.png", moto_u: "car_moto_u.png", moto_d: "car_moto_d.png",
+  storefront: "storefront.png", store0: "storefront_0.png", store1: "storefront_1.png",
+  store2: "storefront_2.png", store3: "storefront_3.png", store4: "storefront_4.png",
+  house: "house.png", logo: "logo.png", hq: "hq.png", billboard: "billboard.png",
+  block0: "block_0.png", block1: "block_1.png", block2: "block_2.png", block3: "block_3.png",
+  prop0: "prop_0.png", prop1: "prop_1.png", prop2: "prop_2.png", prop3: "prop_3.png",
+  texGrass: "tex_grass.png", texRoad: "tex_road.png", texSide: "tex_sidewalk.png"
+};
+const AUD_FILES = { music: "music.m4a", pickup: "sfx_pickup.mp3", cash: "sfx_cash.mp3", crash: "sfx_crash.mp3", siren: "sfx_siren.mp3", horn: "sfx_horn.mp3" };
+const VOL = { music: 0.22, pickup: 0.5, cash: 0.55, crash: 0.6, siren: 0.55, horn: 0.4 };
+for (const [k, f] of Object.entries(IMG_FILES)) {
+  const im = new Image(); im.src = "./assets/" + f;
+  im.onload = () => { IMG[k] = im; };
+  im.onerror = () => { IMG[k] = null; };
+}
+for (const [k, f] of Object.entries(AUD_FILES)) {
+  const a = new Audio("./assets/" + f); a.preload = "auto"; a.volume = VOL[k]; AUD[k] = a;
+}
+AUD.music.loop = true;
+let audioOn = false;
+function sfx(name) {
+  if (!audioOn || !AUD[name]) return;
+  try { const a = AUD[name].cloneNode(); a.volume = VOL[name]; a.play().catch(() => {}); } catch (e) {}
+}
+function music(on) {
+  if (!audioOn) return;
+  try { on ? AUD.music.play().catch(() => {}) : AUD.music.pause(); } catch (e) {}
+}
+const vid = document.createElement("video");
+vid.src = "./assets/title.mp4"; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.setAttribute("playsinline", "");
+vid.play().catch(() => {});
+
+// ---------- pixel food icons (8x8) ----------
+const ICON_PAL = { b: "#d9903f", f: "#7a4a21", g: "#4f9e3f", s: "#e8c98a", m: "#9c4a2a", w: "#37404e", n: "#e0c25e", r: "#f2ede0", k: "#2c3e34", o: "#e97b4f", y: "#f4d03f", t: "#ec2028" };
+const ICONS = [
+  ["........", ".bbbbbb.", "bbbbbbbb", "gggggggg", "tttttttt", "ffffffff", ".bbbbbb.", "........"],
+  ["........", "..ssss..", ".ssmmss.", ".smmmms.", ".ssmmss.", "..ssss..", "...ss...", "........"],
+  ["........", ".bbbbbb.", "ffffffff", "gggggggg", "bbbbbbbb", "ffffffff", ".bbbbbb.", "........"],
+  ["........", "..nnnn..", ".nnnnnn.", "wwwwwwww", ".wwwwww.", "..wwww..", "........", "........"],
+  ["........", "..oooo..", ".rrrrrr.", ".rrrrrr.", ".kkkkkk.", "........", "..oooo..", ".rrrrrr."]
+];
+function drawIcon(ctx, idx, x, y, s) {
+  const map = ICONS[idx];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const ch = map[r][c]; if (!ch || ch === ".") continue;
+    ctx.fillStyle = ICON_PAL[ch] || "#fff";
+    ctx.fillRect(x + c * s, y + r * s, s, s);
+  }
+}
+
+// ---------- input ----------
+const BIND = { KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right", ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Space: "start", Enter: "start", KeyP: "pause" };
+const held = new Set();
+let startPressed = false, pauseToggled = false;
+addEventListener("keydown", e => {
+  const c = BIND[e.code];
+  if (c) {
+    e.preventDefault();
+    if (c === "start") { if (!held.has("start")) startPressed = true; }
+    else if (c === "pause") { if (!held.has("pause")) pauseToggled = true; }
+    held.add(c);
+    unlockAudio();
+  }
+});
+addEventListener("keyup", e => { const c = BIND[e.code]; if (c) held.delete(c); });
+
+const hasTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+let touchDirs = [], touchPtr = null, tapStart = false;
+function dpadCenter(cw, ch) { return { x: Math.max(96, Math.round(cw * 0.13)), y: ch - Math.max(120, Math.round(ch * 0.16)), r: 100 }; }
+function handlePointer(e, down) {
+  unlockAudio();
+  const cw = innerWidth, ch = innerHeight;
+  if (down && (state === "title" || state === "over")) { tapStart = true; }
+  const dp = dpadCenter(cw, ch);
+  const dx = e.clientX - dp.x, dy = e.clientY - dp.y;
+  const dist = Math.hypot(dx, dy);
+  if (down === false) { if (e.pointerId === touchPtr) { touchDirs = []; touchPtr = null; } return; }
+  if (dist <= dp.r * 1.9) {
+    touchPtr = e.pointerId;
+    if (dist < 14) { touchDirs = []; return; }
+    const dirs = [];
+    if (dx > dist * 0.38) dirs.push("right");
+    if (dx < -dist * 0.38) dirs.push("left");
+    if (dy > dist * 0.38) dirs.push("down");
+    if (dy < -dist * 0.38) dirs.push("up");
+    touchDirs = dirs;
+  }
+}
+// DOM start button — works on every device even if canvas pointer events fail
+const startBtn = document.createElement("button");
+startBtn.textContent = "▶ START";
+Object.assign(startBtn.style, {
+  position: "fixed", left: "50%", bottom: "16%", transform: "translateX(-50%)",
+  padding: "16px 44px", font: "bold 24px 'Courier New', monospace",
+  background: "#ec2028", color: "#fff", border: "3px solid #12141c",
+  borderRadius: "10px", zIndex: "10", cursor: "pointer",
+  boxShadow: "0 5px 0 #12141c", touchAction: "manipulation", display: "none"
+});
+startBtn.addEventListener("click", () => { unlockAudio(); tapStart = true; });
+document.body.appendChild(startBtn);
+
+// Touch devices: raw touch events (most reliable across mobile browsers).
+// preventDefault stops scroll/zoom gestures from cancelling input — but never
+// swallow touches on the DOM start button.
+if (hasTouch) {
+  const tp = (t, down) => handlePointer({ clientX: t.clientX, clientY: t.clientY, pointerId: t.identifier }, down);
+  document.addEventListener("touchstart", e => {
+    pausedBlur = false;
+    if (e.target === startBtn) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) tp(t, true);
+  }, { passive: false });
+  document.addEventListener("touchmove", e => {
+    if (e.target === startBtn) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) if (t.identifier === touchPtr) tp(t, true);
+  }, { passive: false });
+  document.addEventListener("touchend", e => {
+    if (e.target === startBtn) return;
+    for (const t of e.changedTouches) tp(t, false);
+  });
+  document.addEventListener("touchcancel", e => { for (const t of e.changedTouches) tp(t, false); });
+}
+// Mouse (desktop / hybrid)
+addEventListener("mousedown", e => { pausedBlur = false; if (e.target === startBtn) return; handlePointer({ clientX: e.clientX, clientY: e.clientY, pointerId: -1 }, true); });
+addEventListener("mousemove", e => { if (touchPtr === -1) handlePointer({ clientX: e.clientX, clientY: e.clientY, pointerId: -1 }, true); });
+addEventListener("mouseup", () => handlePointer({ clientX: 0, clientY: 0, pointerId: -1 }, false));
+
+let padStartHeld = false;
+function padCommands() {
+  const out = new Set();
+  for (const gp of (navigator.getGamepads?.() ?? [])) {
+    if (!gp) continue;
+    const b = gp.buttons;
+    if (b[12]?.pressed) out.add("up");
+    if (b[13]?.pressed) out.add("down");
+    if (b[14]?.pressed) out.add("left");
+    if (b[15]?.pressed) out.add("right");
+    if (gp.axes[0] < -0.4) out.add("left");
+    if (gp.axes[0] > 0.4) out.add("right");
+    if (gp.axes[1] < -0.4) out.add("up");
+    if (gp.axes[1] > 0.4) out.add("down");
+    const sp = b[0]?.pressed || b[9]?.pressed;
+    if (sp && !padStartHeld) { startPressed = true; }
+    padStartHeld = !!sp;
+  }
+  return out;
+}
+function commands() {
+  const out = new Set([...held].filter(c => c === "up" || c === "down" || c === "left" || c === "right"));
+  for (const d of touchDirs) out.add(d);
+  for (const c of padCommands()) out.add(c);
+  return out;
+}
+function unlockAudio() {
+  if (audioOn) return;
+  audioOn = true;
+  vid.play().catch(() => {});
+}
+
+// ---------- canvas / adaptive viewport ----------
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const DPR_CAP = 1.5;
+let dpr = 1, VW = 960, VH = 640;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, DPR_CAP);
+  canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+  canvas.style.width = innerWidth + "px"; canvas.style.height = innerHeight + "px";
+  const a = innerWidth / Math.max(1, innerHeight);
+  if (a >= 1) { VH = 640; VW = Math.round(Math.min(1152, 640 * a)); }
+  else { VW = 480; VH = Math.round(Math.min(1152, 480 / a)); }
+}
+addEventListener("resize", resize); addEventListener("orientationchange", resize); resize();
+
+// ---------- game state ----------
+let state = "title"; // title | play | ticket | busted | over | day | paused
+let stateT = 0;
+let money = 0, lives = 3, tickets = 0, day = 1, deliveries = 0;
+let highScore = 0;
+try { highScore = parseInt(localStorage.getItem("diken_hs") || "0", 10) || 0; } catch (e) {}
+let newHigh = false;
+
+const rider = { x: 330, y: 330, dir: "down", invuln: 0, onRoad: false, violated: false, wrongCd: 0 };
+let lastSafe = { x: 330, y: 330 };
+const cam = { x: 0, y: 0 };
+let carrying = null;
+let orders = [], nextOrderId = 1, orderTimer = 2;
+let cars = [];
+let streams = []; // {axis,ri,d,t}
+let lightGreen = true, lightT = GREEN_T;
+let shakeT = 0, flashT = 0;
+let toasts = [];
+let speedMul = 1, spawnMul = 1, orderTime = 55, fastChance = 0.05;
+let blinkT = 0, closeCd = 0;
+
+function toast(text, color = "#fff") { toasts.push({ text, t: 2.2, color }); if (toasts.length > 3) toasts.shift(); }
+
+function initStreams() {
+  streams = [];
+  for (const axis of ["v", "h"]) for (let ri = 0; ri < ROADS.length; ri++) for (const d of [1, -1])
+    streams.push({ axis, ri, d, t: rng() * 2 });
+}
+
+function resetGame() {
+  rng = mulberry32(0xD1CE ^ (Date.now() & 0xffff));
+  money = 0; lives = 3; tickets = 0; day = 1; deliveries = 0; newHigh = false;
+  rider.x = 330; rider.y = 330; rider.dir = "down"; rider.invuln = 0; rider.violated = false; rider.onRoad = false; rider.wrongCd = 0;
+  lastSafe = { x: 330, y: 330 };
+  carrying = null; orders = []; nextOrderId = 1; orderTimer = 1.5;
+  cars = []; initStreams();
+  // pre-populate traffic so roads aren't empty at start
+  for (let i = 0; i < 140; i++) updateCars(0.25);
+  lightGreen = true; lightT = GREEN_T;
+  shakeT = 0; flashT = 0; toasts = [];
+  speedMul = 1; spawnMul = 1; orderTime = 55; fastChance = 0.05;
+}
+
+function dayUp() {
+  day++;
+  speedMul = Math.min(2.2, speedMul * 1.13);
+  spawnMul = Math.max(0.45, spawnMul * 0.87);
+  orderTime = Math.max(32, orderTime - 3);
+  fastChance = Math.min(0.28, fastChance + 0.03);
+  state = "day"; stateT = 2;
+}
+
+// ---------- orders ----------
+function freeHouses() {
+  const used = new Set(orders.map(o => o.house));
+  return Array.from({ length: N_HOUSES }, (_, i) => i).filter(h => !used.has(h));
+}
+function spawnOrder() {
+  const fh = freeHouses();
+  if (!fh.length) return;
+  const maxActive = Math.min(5, 1 + day);
+  if (orders.length >= maxActive) return;
+  const house = fh[(rng() * fh.length) | 0];
+  const rest = (rng() * 5) | 0;
+  orders.push({ id: nextOrderId++, rest, house, t: orderTime, tmax: orderTime, carried: false });
+}
+
+// ---------- cars ----------
+function carXY(c) {
+  const across = ROADS[c.ri] + (c.axis === "v" ? -c.d * LANE_OFF : c.d * LANE_OFF);
+  return c.axis === "v" ? { x: across, y: c.p } : { x: c.p, y: across };
+}
+const CAR_TYPES = [
+  { t: "sedan",  lo: 70,  hi: 130, len: 96,  w: 56, wgt: 0.20 },
+  { t: "sedan2", lo: 70,  hi: 130, len: 96,  w: 56, wgt: 0.15 },
+  { t: "taxi",   lo: 90,  hi: 150, len: 92,  w: 52, wgt: 0.20 },
+  { t: "van",    lo: 60,  hi: 110, len: 104, w: 58, wgt: 0.15 },
+  { t: "bus",    lo: 55,  hi: 85,  len: 150, w: 62, wgt: 0.10 },
+  { t: "moto",   lo: 120, hi: 180, len: 62,  w: 32, wgt: 0.20 }
+];
+function pickCarType() {
+  let r = rng(), acc = 0;
+  for (const ct of CAR_TYPES) { acc += ct.wgt; if (r <= acc) return ct; }
+  return CAR_TYPES[0];
+}
+function spawnCar(st) {
+  let type, base, len, w;
+  if (rng() < fastChance) {
+    const f = rng();
+    if (f < 0.4) { type = "sports"; base = 200 + rng() * 40; len = 90; w = 50; }
+    else if (f < 0.7) { type = "police"; base = 180 + rng() * 40; len = 94; w = 52; }
+    else { type = "ambulance"; base = 170 + rng() * 30; len = 100; w = 62; }
+  } else {
+    const ct = pickCarType();
+    type = ct.t; base = ct.lo + rng() * (ct.hi - ct.lo); len = ct.len; w = ct.w;
+  }
+  const p = st.d === 1 ? -160 : WORLD + 160;
+  for (const c of cars) if (c.axis === st.axis && c.ri === st.ri && c.d === st.d && Math.abs(c.p - p) < 130 + len) return;
+  cars.push({ axis: st.axis, ri: st.ri, d: st.d, p, v: base * speedMul, base, type, len, w, honked: false, passed: false });
+  if (type === "ambulance" && rng() < 0.5) {
+    const { x, y } = carXY(cars[cars.length - 1]);
+    if (Math.abs(x - rider.x) < VW && Math.abs(y - rider.y) < VH) sfx("siren");
+  }
+}
+function updateCars(dt) {
+  for (const st of streams) {
+    st.t -= dt;
+    if (st.t <= 0) {
+      st.t = (3.6 + rng() * 4.2) * spawnMul;
+      spawnCar(st);
+    }
+  }
+  for (const c of cars) {
+    let maxV = c.base * speedMul;
+    const front = c.p + c.d * c.len / 2;
+    // brake at stop lines while pedestrians have green
+    if (lightGreen) {
+      for (const s of STOPS) {
+        const line = s.c - c.d * (s.half + 8);
+        const dist = (line - front) * c.d;
+        if (dist > 0 && dist < 160) maxV = Math.min(maxV, dist * 2.4);
+      }
+    }
+    // follow car ahead in same stream
+    for (const o of cars) {
+      if (o === c || o.axis !== c.axis || o.ri !== c.ri || o.d !== c.d) continue;
+      const gap = (o.p - c.p) * c.d;
+      if (gap > 0 && gap < c.len + 60) maxV = Math.min(maxV, Math.max(0, (gap - c.len - 14) * 3));
+    }
+    c.v = Math.min(maxV, c.v + 320 * dt);
+    if (c.v > maxV) c.v = maxV;
+    c.p += c.d * c.v * dt;
+    if (!c.honked) {
+      const { x, y } = carXY(c);
+      if (Math.abs(x - rider.x) < 130 && Math.abs(y - rider.y) < 130 && c.v > 40 && rider.onRoad) {
+        c.honked = true; if (rng() < 0.35) sfx("horn");
+      }
+    }
+  }
+  cars = cars.filter(c => c.p > -160 && c.p < WORLD + 160);
+}
+
+// ---------- rider update ----------
+function riderOnRoad() {
+  return ROADS.some(r => Math.abs(rider.x - r) < ROAD_HALF + 4) ||
+         ROADS.some(r => Math.abs(rider.y - r) < ROAD_HALF + 4);
+}
+const SOLIDS = [...BUILDINGS, ...DECOR.filter(d => d.solid)];
+function collideBuildings() {
+  const R = 14;
+  for (const b of SOLIDS) {
+    const sx = b.x + 8, sy = b.y + 16, sw = b.w - 16, sh = b.h - 22;
+    const cx = Math.max(sx, Math.min(rider.x, sx + sw));
+    const cy = Math.max(sy, Math.min(rider.y, sy + sh));
+    let dx = rider.x - cx, dy = rider.y - cy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < R * R) {
+      if (d2 === 0) { rider.y = sy - R; continue; }
+      const d = Math.sqrt(d2);
+      rider.x = cx + dx / d * R; rider.y = cy + dy / d * R;
+    }
+  }
+}
+function overlapsZone(b, pad) {
+  return rider.x > b.x - pad && rider.x < b.x + b.w + pad && rider.y > b.y - pad && rider.y < b.y + b.h + pad;
+}
+function updateRider(dt, cmds) {
+  const sp = 220;
+  let dx = 0, dy = 0;
+  if (cmds.has("up")) dy -= 1;
+  if (cmds.has("down")) dy += 1;
+  if (cmds.has("left")) dx -= 1;
+  if (cmds.has("right")) dx += 1;
+  if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+  rider.x = Math.max(20, Math.min(WORLD - 20, rider.x + dx * sp * dt));
+  rider.y = Math.max(20, Math.min(WORLD - 20, rider.y + dy * sp * dt));
+  if (dy < 0) rider.dir = "up"; else if (dy > 0) rider.dir = "down";
+  if (dx > 0) rider.dir = "right"; else if (dx < 0) rider.dir = "left";
+  if (rider.invuln > 0) rider.invuln -= dt;
+  collideBuildings();
+
+  const onRoad = riderOnRoad();
+  if (!onRoad) {
+    lastSafe.x = rider.x; lastSafe.y = rider.y;
+  }
+  rider.onRoad = onRoad;
+
+  // collisions with cars + close-call bonus
+  if (rider.invuln <= 0 && onRoad) {
+    for (const c of cars) {
+      const { x, y } = carXY(c);
+      const hx = c.axis === "h" ? c.len / 2 : c.w / 2;
+      const hy = c.axis === "h" ? c.w / 2 : c.len / 2;
+      const ax = Math.abs(rider.x - x), ay = Math.abs(rider.y - y);
+      if (ax < hx + 13 && ay < hy + 13) {
+        crash();
+        break;
+      }
+      // near-miss: brushed past a moving car without getting hit
+      if (!c.passed && c.v > 60 && ax < hx + 34 && ay < hy + 34) c.passed = true;
+      else if (c.passed && (ax > hx + 60 || ay > hy + 60)) {
+        c.passed = false;
+        if (closeCd <= 0) { closeCd = 1.2; money += 2; toast(STR.closeCall, "#f4d03f"); }
+      }
+    }
+  }
+  if (closeCd > 0) closeCd -= dt;
+
+  // pickups
+  if (!carrying) {
+    for (const b of BUILDINGS) {
+      if (b.kind !== "rest" || !overlapsZone(b, 26)) continue;
+      const o = orders.find(o => o.rest === b.idx && !o.carried);
+      if (o) { o.carried = true; carrying = o; sfx("pickup"); toast(STR.pickup, "#f4d03f"); break; }
+    }
+  }
+  // deliveries
+  if (carrying) {
+    for (const b of BUILDINGS) {
+      if (b.kind !== "house" || !overlapsZone(b, 26)) continue;
+      if (carrying.house === b.idx) {
+        const tip = carrying.t > 0 ? Math.ceil(20 * (carrying.t / carrying.tmax)) : 0;
+        money += 10 + tip;
+        sfx("cash");
+        toast(tip > 0 ? STR.delivered + tip : STR.deliveredLate, "#7bed8a");
+        orders = orders.filter(o => o !== carrying);
+        carrying = null;
+        deliveries++;
+        if (deliveries % 5 === 0) dayUp();
+        break;
+      } else if (orders.some(o => o.house === b.idx)) {
+        if (rider.wrongCd <= 0) { toast(STR.wrong, "#ff7b6b"); sfx("horn"); rider.wrongCd = 1.5; }
+      }
+    }
+  }
+  if (rider.wrongCd > 0) rider.wrongCd -= dt;
+}
+
+function crash() {
+  sfx("crash");
+  shakeT = 0.45;
+  lives--;
+  if (carrying) {
+    orders = orders.filter(o => o !== carrying);
+    carrying = null;
+    toast(STR.knocked, "#ff7b6b");
+  }
+  rider.invuln = 2.5;
+  rider.x = lastSafe.x; rider.y = lastSafe.y;
+  rider.onRoad = false; rider.violated = false;
+  if (lives <= 0) { state = "over"; stateT = 0; music(false); endRun(); }
+}
+
+function endRun() {
+  if (money > highScore) { highScore = money; newHigh = true; try { localStorage.setItem("diken_hs", String(highScore)); } catch (e) {} }
+}
+
+// current objective (used by arrow + minimap)
+function objective() {
+  if (carrying) {
+    const b = BUILDINGS.find(b => b.kind === "house" && b.idx === carrying.house);
+    return { x: b.x + b.w / 2, y: b.y + b.h / 2, col: "#7bed8a" };
+  }
+  const o = orders.find(o => !o.carried);
+  if (o) {
+    const b = BUILDINGS.find(b => b.kind === "rest" && b.idx === o.rest);
+    return { x: b.x + b.w / 2, y: b.y + b.h / 2, col: "#f4d03f" };
+  }
+  return null;
+}
+
+// ---------- update ----------
+function update(dtMs) {
+  const dt = dtMs / 1000;
+  blinkT += dt;
+  if (shakeT > 0) shakeT -= dt;
+  if (flashT > 0) flashT -= dt;
+  for (const t of toasts) t.t -= dt;
+  toasts = toasts.filter(t => t.t > 0);
+
+  if (state === "title" || state === "over") {
+    if (startPressed || tapStart) {
+      startPressed = false; tapStart = false;
+      resetGame();
+      state = "play";
+      music(true);
+    }
+    return;
+  }
+  if (state === "day") {
+    stateT -= dt;
+    if (stateT <= 0) state = "play";
+    startPressed = false; tapStart = false;
+    return;
+  }
+  if (state !== "play") return;
+  if (pauseToggled) { pauseToggled = false; state = "paused"; return; }
+
+  lightT -= dt;
+  if (lightT <= 0) { lightGreen = !lightGreen; lightT = lightGreen ? GREEN_T : RED_T; }
+
+  orderTimer -= dt;
+  if (orderTimer <= 0) { spawnOrder(); orderTimer = Math.max(6, 12 * spawnMul); }
+  if (!orders.length && orderTimer > 1) orderTimer = 1;
+  for (const o of orders) o.t -= dt;
+  const expired = orders.filter(o => o.t <= 0);
+  if (expired.length) {
+    for (const o of expired) { if (o === carrying) carrying = null; }
+    orders = orders.filter(o => o.t > 0);
+    toast(STR.expired, "#ff7b6b");
+  }
+
+  updateCars(dt);
+  updateRider(dt, commands());
+  cam.x = Math.max(0, Math.min(WORLD - VW, rider.x - VW / 2));
+  cam.y = Math.max(0, Math.min(WORLD - VH, rider.y - VH / 2));
+  startPressed = false; tapStart = false;
+}
+
+function updatePaused() {
+  if (pauseToggled || startPressed || tapStart) { pauseToggled = false; startPressed = false; tapStart = false; state = "play"; }
+}
+
+// ---------- render helpers ----------
+function pixelText(c, text, x, y, size, color, align = "center") {
+  c.font = "bold " + size + "px 'Courier New', monospace";
+  c.textAlign = align; c.textBaseline = "middle";
+  c.fillStyle = "#12141c";
+  c.fillText(text, x + Math.max(1, size / 9), y + Math.max(1, size / 9));
+  c.fillStyle = color;
+  c.fillText(text, x, y);
+}
+function vis(x, y, w, h) {
+  return x + w > cam.x - 60 && x < cam.x + VW + 60 && y + h > cam.y - 60 && y < cam.y + VH + 60;
+}
+
+// ---------- world drawing (in world coordinates) ----------
+const PAT = {};
+function pat(c, key, size) {
+  if (PAT[key] !== undefined) return PAT[key];
+  const img = IMG[key];
+  if (!img) return null; // not loaded yet; retry next frame
+  const oc = document.createElement("canvas");
+  oc.width = size; oc.height = size;
+  const octx = oc.getContext("2d");
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(img, 0, 0, size, size);
+  PAT[key] = c.createPattern(oc, "repeat");
+  return PAT[key];
+}
+function drawGround(c) {
+  const x0 = cam.x - 40, y0 = cam.y - 40, vw = VW + 80, vh = VH + 80;
+  // grass base
+  const pg = pat(c, "texGrass", 128);
+  c.fillStyle = pg || "#73a35e"; c.fillRect(x0, y0, vw, vh);
+  if (!pg) {
+    c.strokeStyle = "rgba(0,0,0,0.05)"; c.lineWidth = 1;
+    const g0x = Math.floor(x0 / 64) * 64, g0y = Math.floor(y0 / 64) * 64;
+    for (let x = g0x; x < x0 + vw; x += 64) { c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + vh); c.stroke(); }
+    for (let y = g0y; y < y0 + vh; y += 64) { c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + vw, y); c.stroke(); }
+  }
+  // sidewalks
+  c.fillStyle = pat(c, "texSide", 96) || "#d5ccb8";
+  for (const r of ROADS) {
+    c.fillRect(r - ROAD_HALF - 34, y0, 2 * ROAD_HALF + 68, vh);
+    c.fillRect(x0, r - ROAD_HALF - 34, vw, 2 * ROAD_HALF + 68);
+  }
+  // kerbs
+  c.fillStyle = "#7d7668";
+  for (const r of ROADS) {
+    c.fillRect(r - ROAD_HALF - 8, y0, 2 * ROAD_HALF + 16, vh);
+    c.fillRect(x0, r - ROAD_HALF - 8, vw, 2 * ROAD_HALF + 16);
+  }
+  // asphalt
+  c.fillStyle = pat(c, "texRoad", 128) || "#3a3d46";
+  for (const r of ROADS) {
+    c.fillRect(r - ROAD_HALF, y0, 2 * ROAD_HALF, vh);
+    c.fillRect(x0, r - ROAD_HALF, vw, 2 * ROAD_HALF);
+  }
+  // centre dashes
+  c.fillStyle = "#dbd2bf";
+  const d0 = Math.floor(y0 / 48) * 48;
+  for (const r of ROADS) {
+    for (let p = d0; p < y0 + vh + 48; p += 48) {
+      if (ROADS.some(r2 => Math.abs(p + 12 - r2) < ROAD_HALF + 20)) continue;
+      if (MIDBLOCK.some(m => Math.abs(p + 12 - m) < 44)) continue;
+      c.fillRect(r - 2, p, 4, 24);
+    }
+    const dx0 = Math.floor(x0 / 48) * 48;
+    for (let p = dx0; p < x0 + vw + 48; p += 48) {
+      if (ROADS.some(r2 => Math.abs(p + 12 - r2) < ROAD_HALF + 20)) continue;
+      if (MIDBLOCK.some(m => Math.abs(p + 12 - m) < 44)) continue;
+      c.fillRect(p, r - 2, 24, 4);
+    }
+  }
+  // zebra crossings + ped lights
+  for (const r of ROADS) {
+    for (const m of MIDBLOCK) {
+      // vertical road, zebra across it at y=m
+      if (vis(r - ROAD_HALF, m - 30, ROAD_HALF * 2, 60)) {
+        c.fillStyle = "#4a4d56"; c.fillRect(r - ROAD_HALF, m - 30, ROAD_HALF * 2, 60);
+        c.fillStyle = "#cfcabb";
+        for (let x = r - ROAD_HALF + 8; x < r + ROAD_HALF - 8; x += 26) c.fillRect(x, m - 24, 16, 48);
+        c.fillStyle = lightGreen ? "#4dff6a" : "#ff4b3e";
+        c.fillRect(r - ROAD_HALF - 20, m - 6, 10, 12); c.fillRect(r + ROAD_HALF + 10, m - 6, 10, 12);
+      }
+      // horizontal road, zebra across it at x=m
+      if (vis(m - 30, r - ROAD_HALF, 60, ROAD_HALF * 2)) {
+        c.fillStyle = "#4a4d56"; c.fillRect(m - 30, r - ROAD_HALF, 60, ROAD_HALF * 2);
+        c.fillStyle = "#cfcabb";
+        for (let y = r - ROAD_HALF + 8; y < r + ROAD_HALF - 8; y += 26) c.fillRect(m - 24, y, 48, 16);
+        c.fillStyle = lightGreen ? "#4dff6a" : "#ff4b3e";
+        c.fillRect(m - 6, r - ROAD_HALF - 20, 12, 10); c.fillRect(m - 6, r + ROAD_HALF + 10, 12, 10);
+      }
+    }
+    // traffic lights at intersections (corner posts)
+    for (const r2 of ROADS) {
+      if (!vis(r - ROAD_HALF - 30, r2 - ROAD_HALF - 30, ROAD_HALF * 2 + 60, ROAD_HALF * 2 + 60)) continue;
+      const px2 = r + ROAD_HALF + 12, py2 = r2 - ROAD_HALF - 26;
+      c.fillStyle = "#1c1f26"; c.fillRect(px2, py2, 14, 24);
+      c.fillStyle = !lightGreen ? "#ff4b3e" : "#3a1d1a"; c.fillRect(px2 + 3, py2 + 3, 8, 8);
+      c.fillStyle = lightGreen ? "#4dff6a" : "#1d3a20"; c.fillRect(px2 + 3, py2 + 13, 8, 8);
+    }
+  }
+}
+
+function drawTree(c, t) {
+  if (!vis(t.x - t.s * 1.2, t.y - t.s * 2, t.s * 2.4, t.s * 3)) return;
+  shadow(c, t.x, t.y + t.s * 0.85, t.s * 0.9, t.s * 0.32);
+  c.fillStyle = "#6e4a2f"; c.fillRect(t.x - 3, t.y + t.s * 0.1, 6, t.s * 0.8);
+  c.fillStyle = "#3f6b35"; c.fillRect(t.x - t.s, t.y - t.s * 1.3, t.s * 2, t.s * 1.5);
+  c.fillStyle = "#4f8340"; c.fillRect(t.x - t.s * 0.72, t.y - t.s * 1.55, t.s * 1.44, t.s * 1.5);
+  c.fillStyle = "#5d9a4a"; c.fillRect(t.x - t.s * 0.45, t.y - t.s * 1.3, t.s * 0.9, t.s * 0.8);
+}
+
+function drawDecorItem(c, d) {
+  {
+    if (!vis(d.x - 20, d.y - 40, d.w + 40, d.h + 60)) return;
+    if (d.kind !== "prop") shadow(c, d.x + d.w / 2, d.y + d.h - 2, d.w * 0.52, 8);
+    const img = IMG[d.img];
+    if (img) {
+      let dw = d.w, h = dw * (img.height / img.width);
+      const maxH = d.kind === "block" ? d.w * 2.05 : Infinity;
+      if (h > maxH) { const s = maxH / h; dw *= s; h = maxH; }
+      c.drawImage(img, d.x + (d.w - dw) / 2, d.y + d.h - h, dw, h);
+    } else if (d.kind === "block") {
+      c.fillStyle = "#9a8d74"; c.fillRect(d.x, d.y, d.w, d.h - 8);
+      c.fillStyle = "#7d7260"; c.fillRect(d.x, d.y + d.h - 8, d.w, 8);
+      c.fillStyle = "#5d6e8a";
+      for (let wy = d.y + 14; wy < d.y + d.h - 30; wy += 34)
+        for (let wx = d.x + 14; wx < d.x + d.w - 24; wx += 38) c.fillRect(wx, wy, 20, 20);
+    } else if (d.kind === "bill") {
+      c.fillStyle = "#4a4436"; c.fillRect(d.x + d.w / 2 - 8, d.y + d.h - 34, 16, 34);
+      c.fillStyle = BRAND.cream; c.fillRect(d.x, d.y, d.w, d.h - 34);
+      c.strokeStyle = "#12141c"; c.lineWidth = 3; c.strokeRect(d.x, d.y, d.w, d.h - 34);
+      pixelText(c, "DIKEN", d.x + d.w / 2, d.y + (d.h - 34) / 2, 24, BRAND.red);
+    } else {
+      // prop fallback: simple lamp / bush
+      c.fillStyle = "#3c3f48"; c.fillRect(d.x + d.w / 2 - 2, d.y, 4, d.h);
+      c.fillStyle = "#f4d03f"; c.fillRect(d.x + d.w / 2 - 5, d.y - 4, 10, 8);
+    }
+  }
+}
+
+function drawBuilding(c, b) {
+  if (!vis(b.x - 30, b.y - 60, b.w + 60, b.h + 90)) return;
+  const img = b.kind === "rest" ? (IMG["store" + b.idx] || IMG.storefront)
+    : b.kind === "hq" ? (IMG.hq || IMG.house)
+    : IMG.house;
+  if (img) {
+    const h = b.w * (img.height / img.width);
+    c.drawImage(img, b.x, b.y + b.h - h, b.w, h);
+  } else {
+    c.fillStyle = b.kind === "rest" ? "#c9a06a" : "#b08a5e"; c.fillRect(b.x, b.y, b.w, b.h - 10);
+    c.fillStyle = "#6e4a2f"; c.fillRect(b.x + b.w / 2 - 20, b.y + b.h - 44, 40, 34);
+  }
+  if (b.kind === "rest") {
+    c.fillStyle = RCOLORS[b.idx]; c.fillRect(b.x, b.y - 26, b.w, 22);
+    c.strokeStyle = "#12141c"; c.lineWidth = 2; c.strokeRect(b.x, b.y - 26, b.w, 22);
+    drawIcon(c, b.idx, b.x + 4, b.y - 23, 2);
+    pixelText(c, STR.restaurants[b.idx], b.x + b.w / 2 + 8, b.y - 15, 12, "#fff");
+    const needs = orders.some(o => o.rest === b.idx && !o.carried);
+    if (needs && Math.floor(blinkT * 3) % 2 === 0) {
+      c.fillStyle = "#f4d03f";
+      const ax = b.x + b.w / 2, ay = b.y - 44;
+      c.beginPath(); c.moveTo(ax, ay + 10); c.lineTo(ax - 9, ay - 4); c.lineTo(ax + 9, ay - 4); c.fill();
+    }
+  } else if (b.kind === "hq") {
+    c.fillStyle = BRAND.red; c.fillRect(b.x, b.y - 26, b.w, 22);
+    c.strokeStyle = "#12141c"; c.lineWidth = 2; c.strokeRect(b.x, b.y - 26, b.w, 22);
+    pixelText(c, "DIKEN BROS HQ", b.x + b.w / 2, b.y - 15, 13, "#fff");
+  } else {
+    pixelText(c, "#" + (b.idx + 1), b.x + b.w - 16, b.y + b.h - 14, 13, "#f2ede0");
+    const o = orders.find(o => o.house === b.idx);
+    if (o) {
+      const bx = b.x + b.w / 2 - 60, by = b.y - 46;
+      c.fillStyle = "#f2ede0"; c.fillRect(bx, by, 120, 36);
+      c.strokeStyle = "#12141c"; c.lineWidth = 2; c.strokeRect(bx, by, 120, 36);
+      c.beginPath(); c.moveTo(bx + 50, by + 36); c.lineTo(bx + 58, by + 46); c.lineTo(bx + 66, by + 36); c.fillStyle = "#f2ede0"; c.fill();
+      drawIcon(c, o.rest, bx + 4, by + 6, 3);
+      pixelText(c, STR.restaurants[o.rest].split(" ")[0], bx + 74, by + 12, 10, "#12141c");
+      const frac = Math.max(0, o.t / o.tmax);
+      c.fillStyle = "#3a3d46"; c.fillRect(bx + 30, by + 24, 84, 6);
+      c.fillStyle = frac > 0.4 ? "#4dff6a" : (frac > 0.2 ? "#f4d03f" : "#ff4b3e");
+      c.fillRect(bx + 30, by + 24, 84 * frac, 6);
+      if (o === carrying) { c.strokeStyle = "#f4d03f"; c.strokeRect(bx - 3, by - 3, 126, 42); }
+    }
+  }
+}
+
+function shadow(c, x, y, rx, ry) {
+  c.fillStyle = "rgba(10,12,18,0.26)";
+  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill();
+}
+
+function drawCar(c, car) {
+  const { x, y } = carXY(car);
+  const hw = car.axis === "h" ? car.len : car.w, hh = car.axis === "h" ? car.w : car.len;
+  if (!vis(x - hw / 2, y - hh / 2, hw, hh + 40)) return;
+  const FALLBACK_COL = { sports: "#f4d03f", ambulance: "#f2ede0", taxi: "#f4c118", van: "#c8c3b4", bus: "#e08a2e", police: "#2a2f3d", moto: "#8a2f2f", sedan2: "#6a7f4a" };
+  shadow(c, x, y + hh * 0.30, hw * 0.48, Math.max(7, hh * 0.20));
+  c.save();
+  let topY = y - hh / 2; // for emergency lights
+  if (car.axis === "h") {
+    const img = IMG[car.type + "_r"];
+    if (img) {
+      const dw = car.len, dh = dw * (img.height / img.width);
+      const bx = x, by = y + car.w / 2 + 4; // bottom-center anchor
+      if (car.d === -1) { c.translate(bx, 0); c.scale(-1, 1); c.translate(-bx, 0); }
+      c.drawImage(img, bx - dw / 2, by - dh, dw, dh);
+      topY = by - dh;
+    } else {
+      c.fillStyle = FALLBACK_COL[car.type] || "#214fa3";
+      c.fillRect(x - car.len / 2, y - car.w / 2, car.len, car.w);
+    }
+  } else {
+    const img = car.d === 1 ? IMG[car.type + "_d"] : IMG[car.type + "_u"];
+    if (img) {
+      const dw = car.w * 1.2, dh = dw * (img.height / img.width);
+      const by = y + car.len / 2 + 2;
+      c.drawImage(img, x - dw / 2, by - dh, dw, dh);
+      topY = by - dh;
+    } else {
+      c.fillStyle = FALLBACK_COL[car.type] || "#214fa3";
+      c.fillRect(x - car.w / 2, y - car.len / 2, car.w, car.len);
+    }
+  }
+  c.restore();
+  if ((car.type === "ambulance" || car.type === "police") && Math.floor(blinkT * 6) % 2 === 0) {
+    c.fillStyle = Math.floor(blinkT * 12) % 2 ? "#ff4b3e" : "#4b8bff";
+    c.fillRect(x - 6, topY - 5, 12, 6);
+  }
+}
+
+function drawRider(c) {
+  if (rider.invuln > 0 && Math.floor(blinkT * 8) % 2 === 0) return;
+  shadow(c, rider.x, rider.y + 16, 20, 7);
+  const img = rider.dir === "up" ? IMG.rider_u : rider.dir === "down" ? IMG.rider_d : IMG.rider_r;
+  c.save();
+  if (img) {
+    const h = 58, w = h * (img.width / img.height);
+    const bx = rider.x, by = rider.y + 20;
+    if (rider.dir === "left") { c.translate(bx, 0); c.scale(-1, 1); c.translate(-bx, 0); }
+    c.drawImage(img, bx - w / 2, by - h, w, h);
+  } else {
+    c.fillStyle = "#ec2028"; c.fillRect(rider.x - 11, rider.y - 22, 22, 44);
+    c.fillStyle = "#f2ede0"; c.fillRect(rider.x - 8, rider.y - 16, 16, 12);
+    pixelText(c, "D", rider.x, rider.y + 10, 12, "#fff");
+  }
+  c.restore();
+  if (carrying) drawIcon(c, carrying.rest, rider.x - 8, rider.y - 58, 2);
+}
+
+function drawArrow(c) {
+  const t = objective();
+  if (!t) return;
+  const dx = t.x - rider.x, dy = t.y - rider.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 110) return;
+  const a = Math.atan2(dy, dx);
+  const ax = rider.x + Math.cos(a) * 60, ay = rider.y + Math.sin(a) * 60;
+  c.save(); c.translate(ax, ay); c.rotate(a);
+  c.fillStyle = t.col; c.globalAlpha = 0.9;
+  c.beginPath(); c.moveTo(14, 0); c.lineTo(-8, -9); c.lineTo(-8, 9); c.fill();
+  c.restore(); c.globalAlpha = 1;
+  pixelText(c, Math.round(d / 32) + "m", ax + Math.cos(a) * 26, ay + Math.sin(a) * 26, 11, t.col);
+}
+
+// ---------- HUD (viewport coordinates) ----------
+function drawHUD(c) {
+  c.fillStyle = "rgba(14,16,21,0.82)"; c.fillRect(0, 0, VW, 40);
+  c.fillStyle = BRAND.red; c.fillRect(0, 40, VW, 3); // brand accent strip
+  // logo chip
+  let tx = 10;
+  if (IMG.logo) {
+    const lh = 28, lw = lh * (IMG.logo.width / IMG.logo.height);
+    c.drawImage(IMG.logo, 8, 6, lw, lh);
+    tx = 14 + lw;
+  }
+  pixelText(c, "$" + money, tx, 20, 17, "#7bed8a", "left");
+  pixelText(c, STR.day + " " + day, tx + 85, 20, 13, "#f2ede0", "left");
+  for (let i = 0; i < 3; i++) {
+    c.fillStyle = i < lives ? BRAND.red : "#3a3d46";
+    c.beginPath(); c.arc(tx + 165 + i * 24, 20, 8, Math.PI, 0); c.fill();
+    c.fillRect(tx + 157 + i * 24, 20, 16, 4);
+  }
+  // right cluster: orders, carrying
+  pixelText(c, STR.orders.slice(0, 3) + " " + orders.length, VW - 128, 20, 12, "#f2ede0", "left");
+  if (carrying) {
+    drawIcon(c, carrying.rest, VW - 58, 12, 2);
+    pixelText(c, "#" + (carrying.house + 1), VW - 22, 20, 13, "#7bed8a");
+  }
+}
+
+function drawMinimap(c) {
+  // circular player-centered radar (top-right)
+  const R = Math.min(64, VW * 0.13);          // radius on screen
+  const RANGE = 640;                           // world radius shown
+  const k = R / RANGE;
+  const cx = VW - R - 12, cy = 48 + R;
+  const t = objective();
+
+  c.save();
+  // glass disc
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2);
+  c.fillStyle = "rgba(14,17,24,0.78)"; c.fill();
+  c.save();
+  c.clip();
+  // roads as bands (relative to rider)
+  c.fillStyle = "rgba(120,126,140,0.85)";
+  for (const r of ROADS) {
+    const dx = (r - rider.x) * k, dy = (r - rider.y) * k;
+    if (Math.abs(dx) < R + ROAD_HALF * k) c.fillRect(cx + dx - ROAD_HALF * k, cy - R, ROAD_HALF * 2 * k, R * 2);
+    if (Math.abs(dy) < R + ROAD_HALF * k) c.fillRect(cx - R, cy + dy - ROAD_HALF * k, R * 2, ROAD_HALF * 2 * k);
+  }
+  // buildings in range
+  for (const b of BUILDINGS) {
+    const dx = (b.x + b.w / 2 - rider.x) * k, dy = (b.y + b.h / 2 - rider.y) * k;
+    if (dx * dx + dy * dy > (R - 4) * (R - 4)) continue;
+    if (b.kind === "rest") {
+      c.fillStyle = RCOLORS[b.idx];
+      c.fillRect(cx + dx - 3, cy + dy - 3, 6, 6);
+    } else if (b.kind === "hq") {
+      c.fillStyle = BRAND.red;
+      c.fillRect(cx + dx - 3, cy + dy - 3, 7, 7);
+    } else {
+      const active = orders.some(o => o.house === b.idx);
+      c.fillStyle = active ? "#7bed8a" : "rgba(207,202,187,0.55)";
+      c.fillRect(cx + dx - 2, cy + dy - 2, active ? 5 : 4, active ? 5 : 4);
+    }
+  }
+  // radar sweep flourish
+  const sw = (blinkT * 1.6) % (Math.PI * 2);
+  c.globalAlpha = 0.14;
+  c.fillStyle = BRAND.lime;
+  c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, sw, sw + 0.7); c.closePath(); c.fill();
+  c.globalAlpha = 1;
+  c.restore(); // unclip
+
+  // objective blip: inside → blinking square; outside → edge-clamped arrow
+  if (t) {
+    const wx = (t.x - rider.x) * k, wy = (t.y - rider.y) * k;
+    const d = Math.hypot(wx, wy);
+    if (d < R - 8) {
+      if (Math.floor(blinkT * 3) % 2 === 0) {
+        c.strokeStyle = t.col; c.lineWidth = 2;
+        c.strokeRect(cx + wx - 5, cy + wy - 5, 10, 10);
+      }
+    } else {
+      const a = Math.atan2(wy, wx);
+      const ex = cx + Math.cos(a) * (R - 9), ey = cy + Math.sin(a) * (R - 9);
+      c.save(); c.translate(ex, ey); c.rotate(a);
+      c.fillStyle = t.col;
+      c.beginPath(); c.moveTo(9, 0); c.lineTo(-5, -6); c.lineTo(-5, 6); c.fill();
+      c.restore();
+    }
+  }
+  // rider: center chevron showing heading
+  const ra = rider.dir === "up" ? -Math.PI / 2 : rider.dir === "right" ? 0 : rider.dir === "down" ? Math.PI / 2 : Math.PI;
+  c.save(); c.translate(cx, cy); c.rotate(ra);
+  c.fillStyle = "#ffffff";
+  c.beginPath(); c.moveTo(6, 0); c.lineTo(-4, -5); c.lineTo(-2, 0); c.lineTo(-4, 5); c.fill();
+  c.restore();
+  // ring + N tick
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2);
+  c.strokeStyle = BRAND.cream; c.lineWidth = 2; c.stroke();
+  c.beginPath(); c.arc(cx, cy, R - 3, 0, Math.PI * 2);
+  c.strokeStyle = "rgba(18,20,28,0.9)"; c.lineWidth = 1; c.stroke();
+  c.restore();
+}
+
+function drawDpad(c, cw, ch) {
+  if (!hasTouch) return;
+  if (state !== "play" && state !== "day") return;
+  const dp = dpadCenter(cw, ch);
+  c.save();
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.globalAlpha = 0.5;
+  const s = 62;
+  const btns = [{ d: "up", x: dp.x, y: dp.y - s }, { d: "down", x: dp.x, y: dp.y + s }, { d: "left", x: dp.x - s, y: dp.y }, { d: "right", x: dp.x + s, y: dp.y }];
+  for (const b of btns) {
+    c.fillStyle = touchDirs.includes(b.d) ? "#f4d03f" : "#f2ede0";
+    c.fillRect(b.x - 28, b.y - 28, 56, 56);
+    c.fillStyle = "#12141c";
+    const a = b.d === "up" ? -Math.PI / 2 : b.d === "down" ? Math.PI / 2 : b.d === "left" ? Math.PI : 0;
+    c.save(); c.translate(b.x, b.y); c.rotate(a);
+    c.beginPath(); c.moveTo(14, 0); c.lineTo(-8, -12); c.lineTo(-8, 12); c.fill();
+    c.restore();
+  }
+  c.restore();
+  c.globalAlpha = 1;
+}
+
+function drawToasts(c) {
+  let y = 62;
+  for (const t of toasts) {
+    c.globalAlpha = Math.min(1, t.t);
+    pixelText(c, t.text, VW / 2, y, 19, t.color);
+    c.globalAlpha = 1;
+    y += 28;
+  }
+}
+
+function overlayScreen(c, alpha = 0.72) {
+  c.fillStyle = "rgba(10,12,18," + alpha + ")"; c.fillRect(0, 0, VW, VH);
+}
+
+function drawTitle(c) {
+  if (vid.readyState >= 2) {
+    const vw2 = vid.videoWidth || 1280, vh2 = vid.videoHeight || 720;
+    const s = Math.max(VW / vw2, VH / vh2);
+    c.globalAlpha = 0.55;
+    c.drawImage(vid, (VW - vw2 * s) / 2, (VH - vh2 * s) / 2, vw2 * s, vh2 * s);
+    c.globalAlpha = 1;
+    c.fillStyle = "rgba(10,12,18,0.45)"; c.fillRect(0, 0, VW, VH);
+  } else {
+    c.fillStyle = "#1a2e1a"; c.fillRect(0, 0, VW, VH);
+  }
+  const midY = VH / 2;
+  if (IMG.logo) {
+    const lh = Math.min(230, VH * 0.34);
+    const lw = lh * (IMG.logo.width / IMG.logo.height);
+    c.drawImage(IMG.logo, VW / 2 - lw / 2, midY - lh - 40, lw, lh);
+  }
+  pixelText(c, STR.title, VW / 2, midY + 16, Math.min(52, VW / 9), BRAND.red);
+  pixelText(c, STR.subtitle, VW / 2, midY + 128, 15, "#c2d536");
+  if (Math.floor(blinkT * 2) % 2 === 0) pixelText(c, hasTouch ? STR.tapStart : STR.pressStart, VW / 2, midY + 170, 24, "#f2ede0");
+  if (highScore > 0) pixelText(c, STR.highScore + ": $" + highScore, VW / 2, midY + 210, 15, "#7bed8a");
+}
+
+function drawStats(c, y0) {
+  pixelText(c, STR.earnings + ": $" + money, VW / 2, y0, 22, "#7bed8a");
+  pixelText(c, STR.deliveries + ": " + deliveries, VW / 2, y0 + 36, 18, "#f2ede0");
+  pixelText(c, STR.highScore + ": $" + highScore, VW / 2, y0 + 68, 16, "#8a8fa3");
+  if (newHigh && Math.floor(blinkT * 3) % 2 === 0) pixelText(c, STR.newHigh, VW / 2, y0 + 100, 18, "#f4d03f");
+  if (Math.floor(blinkT * 2) % 2 === 0) pixelText(c, STR.restart, VW / 2, y0 + 140, 16, "#f2ede0");
+}
+
+function nearRoadEdge() {
+  for (const r of ROADS) {
+    const dx = Math.abs(rider.x - r) - ROAD_HALF;
+    const dy = Math.abs(rider.y - r) - ROAD_HALF;
+    if (dx > 0 && dx < 60) return true;
+    if (dy > 0 && dy < 60) return true;
+  }
+  return false;
+}
+
+function render() {
+  const cw = innerWidth, ch = innerHeight;
+  const s = Math.min(cw / VW, ch / VH);
+  const ox = (cw - VW * s) / 2, oy = (ch - VH * s) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#0e1015"; ctx.fillRect(0, 0, cw, ch);
+  ctx.imageSmoothingEnabled = false;
+
+  const world = (state === "play" || state === "day" || state === "paused");
+  if (world) {
+    let shx = 0, shy = 0;
+    if (shakeT > 0) { shx = (rng() - 0.5) * 10; shy = (rng() - 0.5) * 10; }
+    // world pass (camera)
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (ox - (cam.x + shx) * s), dpr * (oy - (cam.y + shy) * s));
+    drawGround(ctx);
+    // depth-sorted entity pass (2.5D): things lower on screen draw in front
+    const ents = [];
+    for (const b of BUILDINGS) ents.push({ z: b.y + b.h, f: drawBuilding, a: b });
+    for (const d of DECOR) ents.push({ z: d.y + d.h, f: drawDecorItem, a: d });
+    for (const t of TREES) ents.push({ z: t.y + t.s, f: drawTree, a: t });
+    for (const car of cars) {
+      const p = carXY(car);
+      ents.push({ z: p.y + (car.axis === "h" ? car.w / 2 : car.len / 2), f: drawCar, a: car });
+    }
+    ents.push({ z: rider.y + 20, f: c2 => drawRider(c2), a: null });
+    ents.sort((a, b) => a.z - b.z);
+    for (const e of ents) e.a === null ? e.f(ctx) : e.f(ctx, e.a);
+    drawArrow(ctx);
+    // HUD pass (viewport)
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    drawHUD(ctx);
+    drawMinimap(ctx);
+    drawToasts(ctx);
+    if (flashT > 0) {
+      ctx.fillStyle = Math.floor(blinkT * 10) % 2 ? "rgba(255,60,50,0.22)" : "rgba(60,110,255,0.22)";
+      ctx.fillRect(0, 0, VW, VH);
+    }
+    if (state === "day") {
+      overlayScreen(ctx, 0.5);
+      pixelText(ctx, STR.day + " " + day, VW / 2, VH / 2 - 20, 54, "#f4d03f");
+      pixelText(ctx, STR.rush, VW / 2, VH / 2 + 34, 20, "#f2ede0");
+    }
+    if (state === "paused") {
+      overlayScreen(ctx, 0.5);
+      pixelText(ctx, STR.paused, VW / 2, VH / 2, 40, "#f2ede0");
+    }
+  } else {
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    if (state === "title") drawTitle(ctx);
+    else if (state === "over") {
+      ctx.fillStyle = "#12141c"; ctx.fillRect(0, 0, VW, VH);
+      pixelText(ctx, STR.gameOver, VW / 2, 110, Math.min(60, VW / 8), "#ec2028");
+      drawStats(ctx, 230);
+    }
+  }
+  drawDpad(ctx, cw, ch);
+  const wantBtn = (state === "title" || state === "over") ? "block" : "none";
+  if (startBtn.style.display !== wantBtn) startBtn.style.display = wantBtn;
+}
+
+// ---------- loop ----------
+const STEP = 1000 / 60;
+let acc = 0, last = performance.now(), pausedBlur = false, frames = 0, fpsAt = last, fps = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { pausedBlur = true; music(false); }
+  else { pausedBlur = false; last = performance.now(); if (state === "play") music(true); }
+});
+
+const dev = new URLSearchParams(location.search).has("dev");
+if (dev) document.getElementById("dev").style.display = "block";
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (pausedBlur) return;
+  acc += now - last; last = now;
+  if (acc > 250) acc = 250;
+  while (acc >= STEP) {
+    if (state === "paused") updatePaused(); else update(STEP);
+    acc -= STEP;
+  }
+  render();
+  if (dev) {
+    frames++;
+    if (now - fpsAt >= 500) {
+      fps = Math.round(frames * 1000 / (now - fpsAt)); frames = 0; fpsAt = now;
+      document.getElementById("dev").textContent = fps + " fps | cars " + cars.length + " | orders " + orders.length;
+    }
+  }
+}
+requestAnimationFrame(frame);
+window.__dikenBoot = true;
