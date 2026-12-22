@@ -65,6 +65,3 @@ export async function importGame(id) {
   if (typeof mod.createGame !== 'function') throw new Error(`${id} has no createGame`);
   return mod.createGame;
 }
-
-// This public copy carries only some of the games.
-GAMES.splice(0, GAMES.length, ...GAMES.filter((g) => ["delivery"].includes(g.id)));

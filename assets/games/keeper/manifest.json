@@ -1,0 +1,305 @@
+{
+ "version": 2,
+ "game": "keeper",
+ "pixelArt": true,
+ "style": "16-bit pixel art in the style of the Diken Delivery sprites: chunky pixels on a true grid, dark navy outlines, saturated flat colours, a little dithering; hard on/off alpha, nearest-neighbour enlargement only",
+ "colors": {
+  "background": "#16203a",
+  "title": "#ffffff",
+  "accent": "#d93a32",
+  "pitch": "#2f8f3a",
+  "night": "#0c0e2a",
+  "keeperShirt": "#d93a32",
+  "keeperShorts": "#2f5fa8"
+ },
+ "images": [
+  {
+   "id": "background",
+   "file": "background.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#16203a",
+   "purpose": "floodlit stadium at night from behind the penalty spot, no goal, no players",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4,
+   "goalLine": 0.711,
+   "sixYardBox": [
+    0.356,
+    0.711,
+    0.644,
+    0.755
+   ],
+   "penaltySpot": [
+    0.5,
+    0.955
+   ],
+   "calm": [
+    0.21,
+    0.19,
+    0.79,
+    0.69
+   ],
+   "note": "fractions of the image. goalLine = y of the white goal line (stand the goal's ground line here); calm = the dark, plain part of the stand to draw the goal over; penaltySpot = the near white spot for the ball"
+  },
+  {
+   "id": "keeper_idle",
+   "file": "keeper_idle.png",
+   "width": 784,
+   "height": 672,
+   "transparent": true,
+   "fallback": "#d93a32",
+   "purpose": "goalkeeper facing us, ready stance",
+   "native": [
+    196,
+    168
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9762
+   ],
+   "content": [
+    0.2347,
+    0.2857,
+    0.7653,
+    0.9762
+   ],
+   "poseSet": "keeper",
+   "note": "all keeper_* images are the same size with the standing point at pivot, so poses can be swapped in place",
+   "gloves": [
+    [
+     0.2449,
+     0.5952,
+     0.3469,
+     0.7262
+    ],
+    [
+     0.6531,
+     0.5952,
+     0.7551,
+     0.7262
+    ]
+   ]
+  },
+  {
+   "id": "keeper_side",
+   "file": "keeper_side.png",
+   "width": 784,
+   "height": 672,
+   "transparent": true,
+   "fallback": "#d93a32",
+   "purpose": "goalkeeper stretching to the viewer's left with both gloves, feet on the ground; flip horizontally for the right",
+   "native": [
+    196,
+    168
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9762
+   ],
+   "content": [
+    0.0204,
+    0.3214,
+    0.7245,
+    0.9762
+   ],
+   "poseSet": "keeper",
+   "note": "all keeper_* images are the same size with the standing point at pivot, so poses can be swapped in place",
+   "gloves": [
+    0.0306,
+    0.3333,
+    0.3673,
+    0.5476
+   ]
+  },
+  {
+   "id": "keeper_up",
+   "file": "keeper_up.png",
+   "width": 784,
+   "height": 672,
+   "transparent": true,
+   "fallback": "#d93a32",
+   "purpose": "goalkeeper jumping straight up, both arms above the head; drawn off the ground (see lift)",
+   "native": [
+    196,
+    168
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9762
+   ],
+   "content": [
+    0.398,
+    0.0238,
+    0.6633,
+    0.881
+   ],
+   "poseSet": "keeper",
+   "note": "all keeper_* images are the same size with the standing point at pivot, so poses can be swapped in place",
+   "gloves": [
+    0.4184,
+    0.0357,
+    0.6429,
+    0.2738
+   ],
+   "lift": 0.0952
+  },
+  {
+   "id": "keeper_low",
+   "file": "keeper_low.png",
+   "width": 784,
+   "height": 672,
+   "transparent": true,
+   "fallback": "#d93a32",
+   "purpose": "goalkeeper crouched low, gloves at the ground",
+   "native": [
+    196,
+    168
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9762
+   ],
+   "content": [
+    0.3163,
+    0.4048,
+    0.6837,
+    0.9762
+   ],
+   "poseSet": "keeper",
+   "note": "all keeper_* images are the same size with the standing point at pivot, so poses can be swapped in place",
+   "gloves": [
+    0.3367,
+    0.8095,
+    0.6633,
+    0.9524
+   ]
+  },
+  {
+   "id": "striker_ready",
+   "file": "striker_ready.png",
+   "width": 576,
+   "height": 552,
+   "transparent": true,
+   "fallback": "#f2f2f2",
+   "purpose": "striker seen from behind, standing",
+   "native": [
+    144,
+    138
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.971
+   ],
+   "content": [
+    0.3194,
+    0.029,
+    0.6806,
+    0.971
+   ],
+   "poseSet": "striker"
+  },
+  {
+   "id": "striker_kick",
+   "file": "striker_kick.png",
+   "width": 576,
+   "height": 552,
+   "transparent": true,
+   "fallback": "#f2f2f2",
+   "purpose": "same striker from behind, mid-kick (right leg)",
+   "native": [
+    144,
+    138
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.971
+   ],
+   "content": [
+    0.0278,
+    0.0725,
+    0.8056,
+    0.971
+   ],
+   "poseSet": "striker"
+  },
+  {
+   "id": "goal",
+   "file": "goal.png",
+   "width": 864,
+   "height": 336,
+   "transparent": true,
+   "fallback": "#f4f4f4",
+   "purpose": "football goal, front view, net holes see-through",
+   "native": [
+    216,
+    84
+   ],
+   "pixel": 4,
+   "content": [
+    0.0093,
+    0.0238,
+    0.9907,
+    0.9762
+   ],
+   "opening": [
+    0.0556,
+    0.1429,
+    0.9444,
+    0.9762
+   ],
+   "pivot": [
+    0.5,
+    0.9762
+   ],
+   "note": "opening = the mouth of the goal (inside the posts, under the crossbar, down to the ground line) as fractions of the image [x0, y0, x1, y1]; art pixels are doubled, so the lines are 8 file pixels"
+  },
+  {
+   "id": "ball",
+   "file": "ball.png",
+   "width": 272,
+   "height": 272,
+   "transparent": true,
+   "fallback": "#ffffff",
+   "purpose": "football",
+   "native": [
+    68,
+    68
+   ],
+   "pixel": 4,
+   "content": [
+    0.0147,
+    0.0147,
+    0.9706,
+    0.9853
+   ],
+   "pivot": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "id": "title",
+   "file": "title.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#0c0e2a",
+   "purpose": "key art: keeper mid-save in front of the goal, top 40% calm night sky",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4
+  }
+ ]
+}

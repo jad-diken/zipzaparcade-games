@@ -10,7 +10,7 @@
 //     answers only when the server cannot be reached.
 //
 // Nothing is ever sent from here, and nothing is fetched from any other address.
-const STAMP = 'a38b30f270162c10';
+const STAMP = '94fa3588ea98d8e6';
 const ROLE = new URL(self.location.href).searchParams.get('role') === 'games' ? 'games' : 'console';
 const KEEP_FIRST = STAMP !== 'dev';
 const CACHE = `motion-console-${ROLE}-${STAMP}`;

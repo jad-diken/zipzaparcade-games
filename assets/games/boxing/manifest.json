@@ -1,0 +1,207 @@
+{
+ "version": 2,
+ "game": "boxing",
+ "pixelArt": true,
+ "style": "16-bit pixel art in the style of the Diken Delivery sprites: chunky pixels on a true grid, dark navy outlines, saturated flat colours, a little dithering; hard on/off alpha, nearest-neighbour enlargement only",
+ "colors": {
+  "background": "#7a3b22",
+  "title": "#ffffff",
+  "accent": "#e01f2d",
+  "floor": "#8a5a2b",
+  "wall": "#9c4527",
+  "playerGlove": "#e01f2d",
+  "coachGlove": "#3f63b8",
+  "coachSuit": "#9aa0aa"
+ },
+ "images": [
+  {
+   "id": "background",
+   "file": "background.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#7a3b22",
+   "purpose": "boxing gym in warm light: ring at the left, punch bags at the right, plain brick wall in the middle",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4,
+   "floorLine": 0.7,
+   "calm": [
+    0.31,
+    0.27,
+    0.66,
+    0.7
+   ],
+   "note": "fractions of the image. floorLine = y where the back wall meets the floor (stand the coach's feet a little below it); calm = the plain stretch of wall between the ring and the bags"
+  },
+  {
+   "id": "coach_idle",
+   "file": "coach_idle.png",
+   "width": 720,
+   "height": 584,
+   "transparent": true,
+   "fallback": "#9aa0aa",
+   "purpose": "boxing coach facing us, blue gloves up in guard",
+   "native": [
+    180,
+    146
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9726
+   ],
+   "content": [
+    0.2889,
+    0.0274,
+    0.7111,
+    0.9726
+   ],
+   "poseSet": "coach",
+   "note": "all coach_* images are the same size with the standing point at pivot, so poses can be swapped in place",
+   "gloves": [
+    0.3111,
+    0.274,
+    0.6556,
+    0.4795
+   ]
+  },
+  {
+   "id": "coach_pad",
+   "file": "coach_pad.png",
+   "width": 720,
+   "height": 584,
+   "transparent": true,
+   "fallback": "#9aa0aa",
+   "purpose": "same coach holding one focus pad up beside his head on the viewer's left: the target to punch",
+   "native": [
+    180,
+    146
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9726
+   ],
+   "content": [
+    0.1556,
+    0.0274,
+    0.7222,
+    0.9726
+   ],
+   "poseSet": "coach",
+   "note": "all coach_* images are the same size with the standing point at pivot, so poses can be swapped in place",
+   "pad": [
+    0.1667,
+    0.1096,
+    0.3222,
+    0.3014
+   ]
+  },
+  {
+   "id": "coach_swing",
+   "file": "coach_swing.png",
+   "width": 720,
+   "height": 584,
+   "transparent": true,
+   "fallback": "#9aa0aa",
+   "purpose": "same coach winding up a wide sideways swing with a yellow foam bat (bat at the viewer's right): duck",
+   "native": [
+    180,
+    146
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9726
+   ],
+   "content": [
+    0.2778,
+    0.0548,
+    0.9778,
+    0.9726
+   ],
+   "poseSet": "coach",
+   "note": "all coach_* images are the same size with the standing point at pivot, so poses can be swapped in place",
+   "bat": [
+    0.5889,
+    0.137,
+    0.9667,
+    0.5342
+   ]
+  },
+  {
+   "id": "coach_heavy",
+   "file": "coach_heavy.png",
+   "width": 720,
+   "height": 584,
+   "transparent": true,
+   "fallback": "#9aa0aa",
+   "purpose": "same coach winding up a big straight punch toward the viewer: guard",
+   "native": [
+    180,
+    146
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9726
+   ],
+   "content": [
+    0.2667,
+    0.0685,
+    0.8111,
+    0.9726
+   ],
+   "poseSet": "coach",
+   "note": "all coach_* images are the same size with the standing point at pivot, so poses can be swapped in place",
+   "gloves": [
+    0.3111,
+    0.274,
+    0.8,
+    0.4932
+   ]
+  },
+  {
+   "id": "glove",
+   "file": "glove.png",
+   "width": 552,
+   "height": 552,
+   "transparent": true,
+   "fallback": "#e01f2d",
+   "purpose": "one red boxing glove from behind, the player's own LEFT fist (thumb on the right); flip horizontally for the right fist",
+   "native": [
+    138,
+    138
+   ],
+   "pixel": 4,
+   "content": [
+    0.1449,
+    0.029,
+    0.8551,
+    0.971
+   ],
+   "pivot": [
+    0.5,
+    0.971
+   ],
+   "note": "the cuff is at the bottom edge: let it run off the bottom of the screen"
+  },
+  {
+   "id": "title",
+   "file": "title.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#3a1f14",
+   "purpose": "key art: the player's red gloves and the coach with focus pads in the gym, top 40% calm",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4
+  }
+ ]
+}

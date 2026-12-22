@@ -1,0 +1,282 @@
+{
+ "version": 2,
+ "game": "hurdles",
+ "pixelArt": true,
+ "style": "16-bit pixel art in the style of the Diken Delivery sprites: chunky pixels on a true grid, dark navy outlines, saturated flat colours, a little dithering; hard on/off alpha, nearest-neighbour enlargement only",
+ "colors": {
+  "background": "#6aa5db",
+  "title": "#ffffff",
+  "accent": "#eb332e",
+  "track": "#d9502c",
+  "grass": "#4f9a3c",
+  "player1": "#eb332e",
+  "player2": "#2e78eb"
+ },
+ "images": [
+  {
+   "id": "background",
+   "file": "background.png",
+   "width": 2048,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#6aa5db",
+   "purpose": "stadium stand with crowd seen side-on from the track, daylight; repeats left-to-right",
+   "native": [
+    512,
+    270
+   ],
+   "pixel": 4,
+   "tile": "x",
+   "standTop": 0.17,
+   "grassTop": 0.696,
+   "trackTop": 0.778,
+   "laneLines": [
+    0.781,
+    0.804,
+    0.833,
+    0.87,
+    0.907,
+    0.959
+   ],
+   "note": "2048 px wide so the repeat is exact: draw copies side by side and scroll. Fractions of the height: sky above standTop, boards end and grass starts at grassTop, red track with white lane lines (laneLines, y of each line) from trackTop to the bottom"
+  },
+  {
+   "id": "runner_a",
+   "file": "runner_a.png",
+   "width": 720,
+   "height": 600,
+   "transparent": true,
+   "fallback": "#eb332e",
+   "purpose": "sprinter running to the right, stride frame A (in flight, legs wide), red vest",
+   "native": [
+    180,
+    150
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9733
+   ],
+   "content": [
+    0.0667,
+    0.04,
+    0.8333,
+    0.92
+   ],
+   "poseSet": "runner",
+   "note": "all runner images are the same size; pivot = middle of the body on the ground line, the flight frames are drawn above it; swap frames in place"
+  },
+  {
+   "id": "runner_b",
+   "file": "runner_b.png",
+   "width": 720,
+   "height": 600,
+   "transparent": true,
+   "fallback": "#eb332e",
+   "purpose": "sprinter running to the right, stride frame B (foot on the ground, knee up), red vest",
+   "native": [
+    180,
+    150
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9733
+   ],
+   "content": [
+    0.1889,
+    0.0267,
+    0.7667,
+    0.9733
+   ],
+   "poseSet": "runner",
+   "note": "all runner images are the same size; pivot = middle of the body on the ground line, the flight frames are drawn above it; swap frames in place"
+  },
+  {
+   "id": "runner_jump",
+   "file": "runner_jump.png",
+   "width": 720,
+   "height": 600,
+   "transparent": true,
+   "fallback": "#eb332e",
+   "purpose": "sprinter clearing a hurdle, legs split, red vest",
+   "native": [
+    180,
+    150
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9733
+   ],
+   "content": [
+    0.1889,
+    0.08,
+    0.9778,
+    0.6933
+   ],
+   "poseSet": "runner",
+   "note": "all runner images are the same size; pivot = middle of the body on the ground line, the flight frames are drawn above it; swap frames in place"
+  },
+  {
+   "id": "hurdle",
+   "file": "hurdle.png",
+   "width": 412,
+   "height": 560,
+   "transparent": true,
+   "fallback": "#f2f2f2",
+   "purpose": "one athletics hurdle, side-on three-quarter view; its feet point left, toward a runner coming from the left",
+   "native": [
+    103,
+    140
+   ],
+   "pixel": 4,
+   "content": [
+    0.0194,
+    0.0143,
+    0.9806,
+    0.9857
+   ],
+   "bar": [
+    0.4757,
+    0.0286,
+    0.9612,
+    0.4786
+   ],
+   "pivot": [
+    0.7184,
+    0.9857
+   ],
+   "note": "bar = the top board (the part to clear), pivot = under the board on the ground; fractions of the image"
+  },
+  {
+   "id": "finish",
+   "file": "finish.png",
+   "width": 896,
+   "height": 656,
+   "transparent": true,
+   "fallback": "#f7c81e",
+   "purpose": "finish-line gantry, front view, with a blank yellow banner for the game's own lettering",
+   "native": [
+    224,
+    164
+   ],
+   "pixel": 4,
+   "content": [
+    0.0089,
+    0.0122,
+    0.9911,
+    0.9878
+   ],
+   "banner": [
+    0.1429,
+    0.0854,
+    0.8571,
+    0.2683
+   ],
+   "opening": [
+    0.1429,
+    0.3293,
+    0.8571,
+    0.9878
+   ],
+   "pivot": [
+    0.5,
+    0.9878
+   ],
+   "note": "banner = the plain yellow panel; opening = the clear space between the towers under the banner; fractions of the image"
+  },
+  {
+   "id": "title",
+   "file": "title.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#6aa5db",
+   "purpose": "key art: two sprinters (red and blue vest) over hurdles, top 40% calm sky",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4
+  },
+  {
+   "id": "runner2_a",
+   "file": "runner2_a.png",
+   "width": 720,
+   "height": 600,
+   "transparent": true,
+   "fallback": "#2e78eb",
+   "purpose": "sprinter running to the right, stride frame A (in flight, legs wide), blue vest (recoloured locally from runner_a)",
+   "native": [
+    180,
+    150
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9733
+   ],
+   "content": [
+    0.0667,
+    0.04,
+    0.8333,
+    0.92
+   ],
+   "poseSet": "runner",
+   "note": "all runner images are the same size; pivot = middle of the body on the ground line, the flight frames are drawn above it; swap frames in place"
+  },
+  {
+   "id": "runner2_b",
+   "file": "runner2_b.png",
+   "width": 720,
+   "height": 600,
+   "transparent": true,
+   "fallback": "#2e78eb",
+   "purpose": "sprinter running to the right, stride frame B (foot on the ground, knee up), blue vest (recoloured locally from runner_b)",
+   "native": [
+    180,
+    150
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9733
+   ],
+   "content": [
+    0.1889,
+    0.0267,
+    0.7667,
+    0.9733
+   ],
+   "poseSet": "runner",
+   "note": "all runner images are the same size; pivot = middle of the body on the ground line, the flight frames are drawn above it; swap frames in place"
+  },
+  {
+   "id": "runner2_jump",
+   "file": "runner2_jump.png",
+   "width": 720,
+   "height": 600,
+   "transparent": true,
+   "fallback": "#2e78eb",
+   "purpose": "sprinter clearing a hurdle, legs split, blue vest (recoloured locally from runner_jump)",
+   "native": [
+    180,
+    150
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    0.9733
+   ],
+   "content": [
+    0.1889,
+    0.08,
+    0.9778,
+    0.6933
+   ],
+   "poseSet": "runner",
+   "note": "all runner images are the same size; pivot = middle of the body on the ground line, the flight frames are drawn above it; swap frames in place"
+  }
+ ]
+}
