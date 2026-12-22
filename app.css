@@ -1,0 +1,275 @@
+/* App shell for the motion console. Built for a TV watched by a child from 3 m: very large type, few words,
+   high contrast. Colours and type follow the game (game/hud.js) so the shell and the game read as one thing.
+   --u is the same unit the game uses: one hundredth of the height of a 16:9 picture. */
+
+:root {
+  --u: min(1vh, 0.6667vw);
+  --green: #12261a;
+  --ink: #170f08;
+  --cream: #fff8e1;
+  --yellow: #ffd23f;
+  --mint: #7dff9a;
+  --red: #ff6a4d;
+  --panel: rgba(11, 24, 16, 0.9);
+  --font: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--green); }
+body { color: var(--cream); font-family: var(--font); font-weight: 900; line-height: 1.05;
+       -webkit-user-select: none; user-select: none; }
+p, h1, h2, ul, dl, dd { margin: 0; padding: 0; }
+
+#game { position: fixed; inset: 0; background: #12141c; }    /* solid: the camera picture waits behind it */
+
+.ink { -webkit-text-stroke: calc(var(--u) * 1.3) var(--ink); paint-order: stroke fill;
+       text-shadow: 0 calc(var(--u) * 0.5) 0 rgba(0, 0, 0, 0.45); }
+
+/* ---- buttons ----------------------------------------------------------------------------------------- */
+button { font: inherit; color: inherit; cursor: pointer; }
+button.big, button.small { border: calc(var(--u) * 0.7) solid var(--ink); border-radius: calc(var(--u) * 12);
+  white-space: nowrap; letter-spacing: 0.01em; }
+button.big { font-size: calc(var(--u) * 8); padding: calc(var(--u) * 2.4) calc(var(--u) * 6.5);
+  background: var(--yellow); color: var(--ink);
+  box-shadow: 0 calc(var(--u) * 1) 0 var(--ink); animation: pulse 1.1s ease-in-out infinite alternate; }
+button.small { font-size: calc(var(--u) * 4.2); padding: calc(var(--u) * 1.5) calc(var(--u) * 4.2);
+  background: var(--panel); color: var(--cream); border-color: var(--cream); }
+button.big:active, button.small:active { transform: translateY(calc(var(--u) * 0.6)); animation: none; }
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: calc(var(--u) * 0.7) solid var(--mint); outline-offset: calc(var(--u) * 0.6); }
+@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { button.big { animation: none; } }
+
+/* ---- screens ----------------------------------------------------------------------------------------- */
+.screen { position: fixed; inset: 0; z-index: 5; display: none; }
+body[data-screen="first"] #first,
+body[data-screen="error"] #error { display: flex; flex-direction: column; align-items: center; text-align: center; }
+body[data-screen="ready"] #ready { display: block; }
+
+/* (Scoped to its theme, so the default look never downloads the old jungle picture.) */
+body[data-theme="ruins"] #first, body[data-theme="ruins"] #error {
+  background:
+    linear-gradient(rgba(10, 22, 15, 0.55), rgba(10, 22, 15, 0) 45%, rgba(10, 22, 15, 0.35)),
+    url("assets/title.png") center / cover no-repeat, var(--green);
+}
+#first h1 { margin-top: calc(var(--u) * 7); font-size: calc(var(--u) * 15.5); color: var(--yellow);
+  letter-spacing: 0.02em; -webkit-text-stroke-width: calc(var(--u) * 1.5); }
+.choices { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 3.4);
+  margin-top: calc(var(--u) * 5); }
+.privacy { position: absolute; left: 50%; bottom: calc(var(--u) * 2.5); transform: translateX(-50%);
+  font-size: calc(var(--u) * 3.1); font-weight: 700; white-space: nowrap; color: var(--cream);
+  background: var(--panel); padding: calc(var(--u) * 1.1) calc(var(--u) * 3.2); border-radius: calc(var(--u) * 6); }
+body[data-input="keyboard"] #go-camera { display: none; }
+body[data-input="keyboard"] .privacy { display: none; }
+
+body[data-theme="ruins"] #error { background: linear-gradient(rgba(10, 22, 15, 0.86), rgba(10, 22, 15, 0.86)),
+  url("assets/title.png") center / cover no-repeat, var(--green); }
+#error-main { margin-top: calc(var(--u) * 11); font-size: calc(var(--u) * 11); color: var(--red); }
+#error-sub { margin-top: calc(var(--u) * 3.5); max-width: calc(var(--u) * 120); font-size: calc(var(--u) * 4.4);
+  font-weight: 700; line-height: 1.25; }
+#error .choices { margin-top: calc(var(--u) * 7); }
+
+/* ---- getting ready ----------------------------------------------------------------------------------- */
+#ready { background: var(--green); }
+.say { position: absolute; left: 0; right: 0; top: calc(var(--u) * 2.5); text-align: center; }
+#say-main { font-size: calc(var(--u) * 10); color: var(--yellow); white-space: nowrap; }
+#say-sub { margin-top: calc(var(--u) * 1.2); font-size: calc(var(--u) * 4.4); font-weight: 700; min-height: 1.1em; }
+body[data-framing="full"] #say-main { color: var(--mint); }
+
+.ready-side { position: absolute; top: calc(var(--u) * 24); left: calc(50% + var(--u) * 27);
+  width: calc(var(--u) * 46); display: flex; flex-direction: column; align-items: stretch;
+  gap: calc(var(--u) * 2.4); }
+#checks { list-style: none; display: flex; flex-direction: column; gap: calc(var(--u) * 2.4); }
+#checks li { display: flex; align-items: center; gap: calc(var(--u) * 3); font-size: calc(var(--u) * 7.5);
+  padding: calc(var(--u) * 2.2) calc(var(--u) * 3.5); border-radius: calc(var(--u) * 3.5);
+  border: calc(var(--u) * 0.7) solid rgba(255, 248, 225, 0.35); background: var(--panel);
+  color: rgba(255, 248, 225, 0.45); }
+#checks li::before { content: ""; flex: none; width: calc(var(--u) * 6); height: calc(var(--u) * 6);
+  border-radius: 50%; border: calc(var(--u) * 0.9) solid rgba(255, 248, 225, 0.45); }
+#checks li.ok { background: var(--mint); border-color: var(--ink); color: var(--ink); }
+#checks li.ok::before { border-color: var(--ink); background: var(--ink)
+  radial-gradient(circle, var(--mint) 0 34%, transparent 38%); }
+#camera-row { display: block; margin-top: calc(var(--u) * 2); font-size: calc(var(--u) * 2.6); font-weight: 700;
+  color: rgba(255, 248, 225, 0.75); }
+#camera { display: block; width: 100%; margin-top: calc(var(--u) * 0.8); font: inherit; color: var(--cream);
+  background: #0b1810; border: calc(var(--u) * 0.35) solid rgba(255, 248, 225, 0.45);
+  border-radius: calc(var(--u) * 1.5); padding: calc(var(--u) * 1.1) calc(var(--u) * 1.4); }
+#ready-keyboard { font-size: calc(var(--u) * 3.2); padding: calc(var(--u) * 1.3) calc(var(--u) * 2); }
+
+/* ---- camera picture: big while getting ready, a corner picture in the game ---------------------------- */
+#camview { position: fixed; z-index: 6; display: none; overflow: hidden; background: #000;
+  aspect-ratio: var(--aspect, 4 / 3); border: calc(var(--u) * 0.8) solid var(--cream);
+  border-radius: calc(var(--u) * 3); }
+#camview video, #camview canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#camview video { transform: scaleX(-1); }          /* the tracker's video is the raw, unmirrored feed */
+#guide { position: absolute; inset: 4%; border: calc(var(--u) * 0.9) dashed var(--yellow);
+  border-radius: calc(var(--u) * 2.5); display: none; }
+
+body[data-screen="ready"] #camview { display: block; top: calc(var(--u) * 24); left: calc(50% - var(--u) * 73);
+  width: calc(var(--u) * 96); max-height: calc(100vh - var(--u) * 27); }
+body[data-screen="ready"] #guide { display: block; }
+body[data-framing="full"] #guide { border-style: solid; border-color: var(--mint); }
+body[data-framing="full"] #camview { border-color: var(--mint); }
+
+body[data-screen="home"][data-mode="camera"] #camview,
+body[data-screen="game"][data-mode="camera"] #camview { display: block; right: calc(var(--u) * 2);
+  bottom: calc(var(--u) * 2); width: calc(var(--u) * 34); border-width: calc(var(--u) * 0.6);
+  border-radius: calc(var(--u) * 2.2); }
+/* In the game list and the games the camera picture is BEHIND the game: still on the page, so the tracker
+   keeps getting frames from it on every browser, but under a solid layer, so nobody sees it. */
+body.no-pip[data-screen="game"] #camview, body.no-pip[data-screen="home"] #camview { z-index: -1; border: 0; pointer-events: none; }
+
+/* ---- in game: status pill and input lights ----------------------------------------------------------- */
+#pill, #lights { position: fixed; z-index: 6; display: none; }
+body[data-screen="game"] #pill, body[data-screen="home"] #pill { display: flex; }
+body[data-screen="game"] #lights, body[data-screen="home"] #lights { display: flex; }
+
+#pill { left: calc(var(--u) * 2); bottom: calc(var(--u) * 2); max-width: calc(var(--u) * 34);
+  align-items: center; gap: calc(var(--u) * 1.8); font-size: calc(var(--u) * 4); line-height: 1.02;
+  white-space: pre-line;
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 2.6) calc(var(--u) * 1.6) calc(var(--u) * 2);
+  background: var(--panel); border: calc(var(--u) * 0.6) solid var(--cream); border-radius: calc(var(--u) * 3); }
+#pill i { flex: none; width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); border-radius: 50%;
+  background: var(--cream); border: calc(var(--u) * 0.5) solid var(--ink); }
+#pill[data-status="ready"] { border-color: var(--mint); }
+#pill[data-status="ready"] i { background: var(--mint); }
+#pill[data-status="calibrating"], #pill[data-status="searching"] { border-color: var(--yellow); color: var(--yellow); }
+#pill[data-status="calibrating"] i, #pill[data-status="searching"] i { background: var(--yellow); }
+#pill[data-status="lost"] { border-color: var(--red); color: var(--red); background: rgba(40, 8, 4, 0.92); }
+#pill[data-status="lost"] i { background: var(--red); }
+
+/* Shown over the dimmed, held game while the camera has lost the player. */
+#banner { position: fixed; z-index: 6; left: 0; right: 0; top: 34%; text-align: center; pointer-events: none;
+  font-size: calc(var(--u) * 12); color: var(--red); }
+#banner[data-status="calibrating"] { color: var(--yellow); }
+
+#lights { left: 50%; bottom: calc(var(--u) * 2); transform: translateX(-50%); gap: calc(var(--u) * 1.6); }
+.light { width: calc(min(21, 84 / var(--n, 4)) * var(--u)); padding: calc(var(--u) * 1.5) 0; text-align: center;
+  font-size: calc(var(--u) * 5); letter-spacing: 0.03em;
+  color: rgba(255, 248, 225, 0.4); background: rgba(11, 24, 16, 0.78);
+  border: calc(var(--u) * 0.6) solid rgba(255, 248, 225, 0.4); border-radius: calc(var(--u) * 2.6); }
+.light.on { color: var(--ink); background: var(--yellow); border-color: var(--ink);
+  box-shadow: 0 0 calc(var(--u) * 3) rgba(255, 210, 63, 0.75); }
+.light[data-button="START"].on { background: var(--mint); border-color: var(--ink); color: var(--ink);
+  box-shadow: 0 0 calc(var(--u) * 3) rgba(125, 255, 154, 0.8); }
+
+/* ---- tuning panel (for the grown-up at the laptop, so normal reading size) --------------------------- */
+#tuning { position: fixed; z-index: 7; left: calc(var(--u) * 2); top: calc(var(--u) * 14);
+  width: max(320px, calc(var(--u) * 50)); max-height: calc(100vh - var(--u) * 28); overflow-y: auto;
+  padding: 12px 14px; background: rgba(6, 14, 9, 0.93); border: 2px solid rgba(255, 248, 225, 0.4);
+  border-radius: 12px; font: 600 max(13px, calc(var(--u) * 2.05)) / 1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-user-select: text; user-select: text; }
+#tuning h2 { font-size: 1.1em; margin-bottom: 8px; color: var(--yellow); }
+#tuning h2 small { font-weight: 500; color: rgba(255, 248, 225, 0.6); margin-left: 8px; }
+.bar { position: relative; height: 34px; background: #0b1810; border: 1px solid rgba(255, 248, 225, 0.3);
+  border-radius: 8px; overflow: hidden; }
+.bar .zone { position: absolute; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.07); }
+.bar .mark { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--cream); }
+.bar .mark.release { border-left: 2px dashed rgba(255, 248, 225, 0.55); }
+.bar .mark.centre { left: 50%; border-left: 1px solid rgba(255, 248, 225, 0.3); }
+.bar .dot { position: absolute; top: 5px; left: 50%; width: 24px; height: 24px; margin-left: -12px;
+  border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); }
+.barkey { margin: 4px 0 8px; font-weight: 500; font-size: 0.86em; color: rgba(255, 248, 225, 0.7); }
+#tuning dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-variant-numeric: tabular-nums; }
+#tuning dt { color: rgba(255, 248, 225, 0.7); font-weight: 500; }
+#tuning dd { text-align: right; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+#tuning dd.warn { color: var(--yellow); }
+.slider { display: grid; grid-template-columns: 8.6em 1fr 3em; gap: 0 8px; align-items: center; margin-top: 5px; }
+.slider label { font-weight: 500; color: rgba(255, 248, 225, 0.7); white-space: nowrap; }
+.slider input { width: 100%; min-width: 0; accent-color: var(--yellow); }
+.slider output { text-align: right; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+#sliders { margin-top: 8px; }
+#tuning .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+#tuning button { font: inherit; color: var(--cream); background: #1d3324; border: 1px solid rgba(255, 248, 225, 0.4);
+  border-radius: 7px; padding: 7px 8px; }
+#tuning button:disabled { opacity: 0.45; cursor: default; }
+#tuning .keys { margin-top: 8px; font-weight: 500; font-size: 0.86em; color: rgba(255, 248, 225, 0.6); }
+#tuning :focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+
+/* ---- Diken Delivery look (the default theme; ?theme=ruins keeps the jungle colours above) ------------- */
+body[data-theme="diken"] { --green: #12141c; --ink: #12141c; --cream: #ffffff; --yellow: #ffd23f; --mint: #c2d536;
+  --red: #ec2028; --panel: rgba(18, 20, 28, 0.9); }
+body[data-theme="diken"] #first h1 { color: #fff; text-transform: uppercase; letter-spacing: 0.02em; }
+body[data-theme="diken"] .light { background: rgba(18, 20, 28, 0.8); }
+
+/* ---- many games: input lights per game, the game list, the way back ---------------------------------- */
+#lights { flex-direction: column; align-items: center; gap: calc(var(--u) * 1) !important; }
+.lightrow { display: flex; gap: calc(var(--u) * 1.4); align-items: center; }
+.lightrow[data-player]::before { content: "P" attr(data-player); font-size: calc(var(--u) * 4); color: var(--cream);
+  width: calc(var(--u) * 7); text-shadow: 0 0 calc(var(--u) * 1) #000; }
+.lightrow[data-player] .light { padding: calc(var(--u) * 0.8) 0; font-size: calc(var(--u) * 3.6); }
+.light { white-space: nowrap; overflow: hidden; }
+.light[data-button="UP"].on { background: #4de3ff; box-shadow: 0 0 calc(var(--u) * 3) rgba(77, 227, 255, 0.8); }
+.light[data-button="X"].on, .light[data-button="B"].on { background: #ff8a3d; box-shadow: 0 0 calc(var(--u) * 3) rgba(255, 138, 61, 0.8); }
+
+#hint { position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(var(--u) * 17); text-align: center; pointer-events: none;
+  font-size: calc(var(--u) * 3.4); letter-spacing: 0.06em; color: var(--cream); }
+/* The way back to the game list: a pill that fills from the left while the hands are held together. */
+#hint span { display: inline-block; padding: calc(var(--u) * 1.1) calc(var(--u) * 3); border-radius: calc(var(--u) * 4);
+  border: calc(var(--u) * 0.45) solid rgba(255, 248, 225, 0.55); opacity: 0.85;
+  background: linear-gradient(90deg, #1f9d55 calc(var(--hold, 0) * 100%), rgba(18, 20, 28, 0.78) 0);
+  transition: transform 0.12s ease-out, opacity 0.12s ease-out; }
+#hint.holding span { opacity: 1; transform: scale(1.12); border-color: var(--yellow); }
+body:not([data-screen="game"]) #hint { display: none; }
+
+body[data-screen="home"] #home { display: flex; flex-direction: column; align-items: center; text-align: center; }
+#home { background: radial-gradient(ellipse at 50% 30%, #25304a, #12141c 70%); }
+#home h1 { margin: calc(var(--u) * 7) 0 calc(var(--u) * 5); font-size: calc(var(--u) * 11); color: #fff; }
+#tiles { display: flex; gap: calc(var(--u) * 3); justify-content: center; width: 100%; padding: 0 calc(var(--u) * 4); box-sizing: border-box; }
+.tile { position: relative; flex: 1 1 0; max-width: calc(var(--u) * 36); height: calc(var(--u) * 46); cursor: pointer;
+  display: flex; flex-direction: column; justify-content: flex-end; padding: calc(var(--u) * 2); box-sizing: border-box;
+  border: calc(var(--u) * 0.8) solid rgba(255, 255, 255, 0.25); border-radius: calc(var(--u) * 3);
+  background: #2b3550 center / cover no-repeat; image-rendering: pixelated; overflow: hidden;
+  opacity: 0.6; transform: scale(0.94); transition: transform 0.15s, opacity 0.15s; }
+.tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(18, 20, 28, 0) 35%, rgba(18, 20, 28, 0.92) 78%); }
+.tile > * { position: relative; z-index: 1; }
+.tile.on { opacity: 1; transform: scale(1.04); border-color: var(--yellow);
+  box-shadow: 0 0 calc(var(--u) * 5) rgba(255, 210, 63, 0.6); }
+.tile b { font-size: calc(var(--u) * 5.6); color: #fff; line-height: 1.05; }
+.tile span { margin-top: calc(var(--u) * 1); font-size: calc(var(--u) * 2.6); color: var(--cream); line-height: 1.2; min-height: 2.4em; }
+.tile i { position: absolute; top: calc(var(--u) * 1.6); left: calc(var(--u) * 1.6); font-style: normal; font-size: calc(var(--u) * 2.4);
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.2); border-radius: calc(var(--u) * 1.4); background: var(--yellow); color: #12141c; }
+#home-how { margin-top: calc(var(--u) * 5); font-size: calc(var(--u) * 3.6); letter-spacing: 0.05em; color: var(--cream); }
+body[data-theme="diken"] #first, body[data-theme="diken"] #error {
+  background: linear-gradient(rgba(18, 20, 28, 0.35), rgba(18, 20, 28, 0) 45%, rgba(18, 20, 28, 0.45)),
+    url("assets/themes/diken/title.png") center / cover no-repeat, #12141c; image-rendering: pixelated; }
+.light { font-size: calc(min(5, 21 / var(--n, 4)) * var(--u)); }
+body[data-screen="home"][data-mode="camera"] #camview { width: calc(var(--u) * 24); }
+
+/* The drawn games use the whole picture, so their input lights are a small block in the bottom right corner
+   (above the camera picture when there is one) instead of a bar across the bottom. */
+body[data-game-id]:not([data-game-id="delivery"]) #lights { left: auto; right: calc(var(--u) * 2); bottom: calc(var(--u) * 2);
+  transform: none; width: calc(var(--u) * 34); align-items: stretch; gap: calc(var(--u) * 0.6) !important; opacity: 0.9; }
+body[data-mode="camera"][data-game-id]:not([data-game-id="delivery"]):not(.no-pip) #lights { bottom: calc(var(--u) * 30); }
+body[data-game-id]:not([data-game-id="delivery"]) .lightrow { gap: calc(var(--u) * 0.5); }
+body[data-game-id]:not([data-game-id="delivery"]) .light { flex: 1 1 0; width: auto; min-width: 0; padding: calc(var(--u) * 0.6) 0;
+  font-size: calc(var(--u) * 1.9); border-width: calc(var(--u) * 0.3); border-radius: calc(var(--u) * 1.2); }
+body[data-game-id]:not([data-game-id="delivery"]) .lightrow[data-player]::before { font-size: calc(var(--u) * 2.2); width: calc(var(--u) * 3.4); }
+/* These games draw their own "hands up" box low in the picture: the way-back pill sits in the strip under it. */
+body[data-game-id]:not([data-game-id="delivery"]) #hint { bottom: calc(var(--u) * 0.7); font-size: calc(var(--u) * 2.3); }
+body[data-game-id]:not([data-game-id="delivery"]) #hint span { padding: calc(var(--u) * 0.55) calc(var(--u) * 2.4); border-width: calc(var(--u) * 0.35); }
+body[data-game-id]:not([data-game-id="delivery"]) #hint.holding span { transform: scale(1.06); }
+
+/* ---- phones ------------------------------------------------------------------------------------------ */
+@supports (height: 1dvh) { :root { --u: min(1dvh, 0.6667vw); } }
+html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#turn { display: none; position: fixed; inset: 0; z-index: 50; align-items: center; justify-content: center; text-align: center;
+  padding: 8vw; font-size: 9vw; line-height: 1.15; color: #fff; background: #12141c; }
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) { #turn { display: flex; } }
+body.touch #go-keyboard, body.touch #error-keyboard { display: none; }
+body.touch #hint { pointer-events: auto; }
+
+/* A sealed game's frame: with a mouse and keyboard it must never take the keyboard away from the console. */
+body:not(.touch) #game iframe { pointer-events: none; }
+/* What protects the player, in one small line under the game list. */
+#safety { margin-top: calc(var(--u) * 2.4); font-size: calc(var(--u) * 2.2); letter-spacing: 0.08em; color: #8fe3a2; opacity: 0.9; }
+body[data-seal="off"] #safety { color: #ffb347; }
+
+/* ---- phone: keep clear of the notch and the home bar, and say how to get the whole screen ---------------- */
+#install-tip { margin-top: calc(var(--u) * 2.5); font-size: calc(var(--u) * 2.6); letter-spacing: 0.06em; color: var(--yellow); }
+body.touch #pill { left: calc(var(--u) * 2 + env(safe-area-inset-left, 0px)); bottom: calc(var(--u) * 2 + env(safe-area-inset-bottom, 0px)); }
+body.touch[data-game-id]:not([data-game-id="delivery"]) #lights { right: calc(var(--u) * 2 + env(safe-area-inset-right, 0px)); }
