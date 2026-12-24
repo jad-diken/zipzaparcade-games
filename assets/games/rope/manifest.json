@@ -1,0 +1,145 @@
+{
+ "version": 2,
+ "game": "rope",
+ "pixelArt": true,
+ "style": "16-bit pixel art in the style of the Diken Delivery sprites: chunky pixels on a true grid, dark navy outlines, saturated flat colours, a little dithering; hard on/off alpha, nearest-neighbour enlargement only",
+ "colors": {
+  "p1": "#ff5a4d",
+  "p2": "#3d8bff",
+  "rope": "#ffd23f"
+ },
+ "images": [
+  {
+   "id": "p1_stand",
+   "file": "p1_stand.png",
+   "width": 336,
+   "height": 424,
+   "transparent": true,
+   "fallback": "#ff5a4d",
+   "purpose": "child standing, facing us; red shirt",
+   "native": [
+    84,
+    106
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    1.0
+   ],
+   "content": [
+    0.1667,
+    0.0377,
+    0.8333,
+    0.9623
+   ],
+   "poseSet": "p1",
+   "note": "both poses of a child are the same size, feet line at the bottom; the game lifts the picture itself for the jump"
+  },
+  {
+   "id": "p1_jump",
+   "file": "p1_jump.png",
+   "width": 336,
+   "height": 424,
+   "transparent": true,
+   "fallback": "#ff5a4d",
+   "purpose": "child in the air, knees tucked, arms out; red shirt",
+   "native": [
+    84,
+    106
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    1.0
+   ],
+   "content": [
+    0.0714,
+    0.1132,
+    0.9524,
+    0.9623
+   ],
+   "poseSet": "p1",
+   "note": "both poses of a child are the same size, feet line at the bottom; the game lifts the picture itself for the jump"
+  },
+  {
+   "id": "p2_stand",
+   "file": "p2_stand.png",
+   "width": 384,
+   "height": 512,
+   "transparent": true,
+   "fallback": "#3d8bff",
+   "purpose": "child standing, facing us; blue shirt",
+   "native": [
+    96,
+    128
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    1.0
+   ],
+   "content": [
+    0.1458,
+    0.0312,
+    0.8542,
+    0.9688
+   ],
+   "poseSet": "p2",
+   "note": "both poses of a child are the same size, feet line at the bottom; the game lifts the picture itself for the jump"
+  },
+  {
+   "id": "p2_jump",
+   "file": "p2_jump.png",
+   "width": 384,
+   "height": 512,
+   "transparent": true,
+   "fallback": "#3d8bff",
+   "purpose": "child in the air, knees tucked, arms out; blue shirt",
+   "native": [
+    96,
+    128
+   ],
+   "pixel": 4,
+   "pivot": [
+    0.5,
+    1.0
+   ],
+   "content": [
+    0.0417,
+    0.1094,
+    0.9583,
+    0.9688
+   ],
+   "poseSet": "p2",
+   "note": "both poses of a child are the same size, feet line at the bottom; the game lifts the picture itself for the jump"
+  },
+  {
+   "id": "background",
+   "file": "background.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#7cc4ee",
+   "purpose": "school playground from the side; the bottom fifth is empty paving where the players stand",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4
+  },
+  {
+   "id": "title",
+   "file": "title.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#7cc4ee",
+   "purpose": "title picture: both children in the air over the playground (put together from this set)",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4
+  }
+ ]
+}

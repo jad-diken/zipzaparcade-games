@@ -24,7 +24,7 @@ export const meta = Object.freeze({
   title: 'Beat Boxing',
   players: 1,
   buttons: ['X', 'B', 'DOWN', 'Y', 'START'],
-  motion: { detectors: ['punch', 'squat', 'guard', 'handsUp'], settings: { startHoldMs: 900 } },
+  motion: { detectors: ['punch', 'squat', 'guard', 'handsUp'], settings: { startHoldMs: 900, squatThreshold: 0.38, squatHysteresis: 0.12 } },
   how: [
     { button: 'X', text: 'PUNCH LEFT when the blue pad lands' },
     { button: 'B', text: 'PUNCH RIGHT when the red pad lands' },

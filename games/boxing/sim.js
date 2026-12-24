@@ -31,7 +31,7 @@ export const RULES = Object.freeze({
   maxInputDelayMs: 600,
   energyMax: 100,
   energyStart: 80,
-  energyMiss: 7,
+  energyMiss: 4,            // was 7: a first-timer's round ended after 18 seconds (ruling 21)
   energyGood: 2,
   energyPerfect: 4,
   scorePerfect: 100,
@@ -258,7 +258,9 @@ export function createSim(deps) {
   /** @returns {'perfect'|'good'|'miss'|null} null = not decided yet */
   function judgeHeld(cue, jt) {
     const list = holds[cue.button];
-    const earliest = cue.t - cue.lead - delay - 1e-6;      // pressed before the cue was announced: does not count
+    // Pressed before the cue was announced: does not count for a duck (nobody may stand in a squat). A guard
+    // does count: a boxing stance holds the fists at the chin, and the camera reads that as the guard (ruling 21).
+    const earliest = cue.button === Y ? -Infinity : cue.t - cue.lead - delay - 1e-6;
     let good = false;
     for (let i = list.length - 1; i >= 0; i--) {
       const iv = list[i];

@@ -1,0 +1,111 @@
+{
+ "version": 2,
+ "game": "plane",
+ "pixelArt": true,
+ "style": "16-bit pixel art in the style of the Diken Delivery sprites: chunky pixels on a true grid, dark navy outlines, saturated flat colours, a little dithering; hard on/off alpha, nearest-neighbour enlargement only",
+ "colors": {
+  "plane": "#ff5a4d",
+  "sky": "#5aa8f0",
+  "star": "#ffd23f"
+ },
+ "images": [
+  {
+   "id": "plane",
+   "file": "plane.png",
+   "width": 584,
+   "height": 312,
+   "transparent": true,
+   "fallback": "#ff5a4d",
+   "purpose": "small red propeller plane seen from the side, flying to the right",
+   "native": [
+    146,
+    78
+   ],
+   "pixel": 4
+  },
+  {
+   "id": "mountain",
+   "file": "mountain.png",
+   "width": 736,
+   "height": 944,
+   "transparent": true,
+   "fallback": "#7a6a5a",
+   "purpose": "pointed peak, base on the bottom edge; drawn at any height, base on the ground",
+   "native": [
+    184,
+    236
+   ],
+   "pixel": 4
+  },
+  {
+   "id": "storm",
+   "file": "storm.png",
+   "width": 648,
+   "height": 992,
+   "transparent": true,
+   "fallback": "#4a5068",
+   "purpose": "storm cloud column hanging from the top edge, lightning underneath; drawn with its lower edge at the bottom of the blocked heights, the top running off the screen",
+   "native": [
+    162,
+    248
+   ],
+   "pixel": 4
+  },
+  {
+   "id": "balloon",
+   "file": "balloon.png",
+   "width": 304,
+   "height": 448,
+   "transparent": true,
+   "fallback": "#ff8a3d",
+   "purpose": "hot-air balloon: blocks one height",
+   "native": [
+    76,
+    112
+   ],
+   "pixel": 4
+  },
+  {
+   "id": "star",
+   "file": "star.png",
+   "width": 296,
+   "height": 288,
+   "transparent": true,
+   "fallback": "#ffd23f",
+   "purpose": "star to collect",
+   "native": [
+    74,
+    72
+   ],
+   "pixel": 4
+  },
+  {
+   "id": "background",
+   "file": "background.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#5aa8f0",
+   "purpose": "open sky over far hills; the game draws it and its mirror image side by side to scroll",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4
+  },
+  {
+   "id": "title",
+   "file": "title.png",
+   "width": 1920,
+   "height": 1080,
+   "transparent": false,
+   "fallback": "#5aa8f0",
+   "purpose": "title picture: the plane heading for a peak and a storm cloud (put together from this set)",
+   "native": [
+    480,
+    270
+   ],
+   "pixel": 4
+  }
+ ]
+}

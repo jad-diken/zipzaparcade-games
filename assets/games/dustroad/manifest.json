@@ -1,0 +1,110 @@
+{
+ "version": 1,
+ "game": "dustroad",
+ "pixelArt": true,
+ "style": "16-bit arcade beat-em-up pixel art, dark outlines, sunset wasteland",
+ "images": [
+  {
+   "id": "hero_ready",
+   "file": "hero_ready.png",
+   "width": 281,
+   "height": 302,
+   "transparent": true,
+   "purpose": "the hero in profile facing right, fists up"
+  },
+  {
+   "id": "hero_walk",
+   "file": "hero_walk.png",
+   "width": 281,
+   "height": 302,
+   "transparent": true,
+   "purpose": "walking to the right"
+  },
+  {
+   "id": "hero_punch",
+   "file": "hero_punch.png",
+   "width": 281,
+   "height": 302,
+   "transparent": true,
+   "purpose": "straight punch to the right"
+  },
+  {
+   "id": "hero_hurt",
+   "file": "hero_hurt.png",
+   "width": 281,
+   "height": 302,
+   "transparent": true,
+   "purpose": "knocked back"
+  },
+  {
+   "id": "bandit_ready",
+   "file": "bandit_ready.png",
+   "width": 295,
+   "height": 263,
+   "transparent": true,
+   "purpose": "bandit walking to the left"
+  },
+  {
+   "id": "bandit_attack",
+   "file": "bandit_attack.png",
+   "width": 295,
+   "height": 263,
+   "transparent": true,
+   "purpose": "about to strike"
+  },
+  {
+   "id": "bandit_out",
+   "file": "bandit_out.png",
+   "width": 295,
+   "height": 263,
+   "transparent": true,
+   "purpose": "knocked out"
+  },
+  {
+   "id": "boss_ready",
+   "file": "boss_ready.png",
+   "width": 268,
+   "height": 449,
+   "transparent": true,
+   "purpose": "boss standing, facing left"
+  },
+  {
+   "id": "boss_swing",
+   "file": "boss_swing.png",
+   "width": 268,
+   "height": 449,
+   "transparent": true,
+   "purpose": "fist pulled back: a blow along the lanes"
+  },
+  {
+   "id": "boss_slam",
+   "file": "boss_slam.png",
+   "width": 268,
+   "height": 449,
+   "transparent": true,
+   "purpose": "both fists up: a ground blow"
+  },
+  {
+   "id": "boss_dazed",
+   "file": "boss_dazed.png",
+   "width": 268,
+   "height": 449,
+   "transparent": true,
+   "purpose": "worn out: the opening to hit him"
+  },
+  {
+   "id": "background",
+   "file": "background.png",
+   "width": 1530,
+   "height": 656,
+   "transparent": false,
+   "purpose": "side view: ruins above, the road is the bottom 38 percent; repeats sideways when mirrored",
+   "roadTop": 0.62,
+   "lanes": [
+    0.71,
+    0.85,
+    0.985
+   ]
+  }
+ ]
+}

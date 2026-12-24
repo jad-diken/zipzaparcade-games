@@ -29,12 +29,26 @@ export const GAMES = [
               keyboard: { left: 'J', right: 'L', punchLeft: 'J = LEFT PUNCH', punchRight: 'L = RIGHT PUNCH', doDuck: 'DOWN ARROW = DUCK',
                           doGuard: 'I = GUARD', again: 'PRESS ENTER', skip: 'ENTER = SKIP' } },
     meta: { id: 'boxing', title: 'Beat Boxing', players: 1, buttons: ['X', 'B', 'DOWN', 'Y', 'START'],
-            motion: { detectors: ['punch', 'squat', 'guard', 'handsUp'], settings: { startHoldMs: 900 } } } },
+            motion: { detectors: ['punch', 'squat', 'guard', 'handsUp'], settings: { startHoldMs: 900, squatThreshold: 0.38, squatHysteresis: 0.12 } } } },
   { id: 'hurdles', module: './games/hurdles/game.js', assets: './assets/games/hurdles/', blurb: 'Two players: run on the spot, jump the hurdles',
     labels: { camera: { jump: 'JUMP', start: 'HANDS UP', resume: 'HANDS UP', skip: 'SKIP' },
               keyboard: { jump: 'JUMP (W / UP)', run: 'TAP F / TAP SLASH', join: 'TAP TO JOIN', start: 'ENTER', resume: 'ENTER' } },
     meta: { id: 'hurdles', title: 'Hurdle Duel', players: 2, buttons: ['A', 'UP', 'START'],
             motion: { detectors: ['run', 'jump', 'handsUp'], settings: { runJumpExtra: 0.05 } } } },
+  // Minigames, on the shared kit in games/mini/ (ruling 22).
+  { id: 'rope', module: './games/rope/game.js', assets: './assets/games/rope/', blurb: 'One or two players: jump the rope as it speeds up',
+    labels: { camera: { jump: 'JUMP', start: 'HANDS UP TO START', resume: 'HANDS UP TO PLAY' }, keyboard: { jump: 'UP ARROW / W' } },
+    meta: { id: 'rope', title: 'Jump Rope Duel', players: 2, buttons: ['UP', 'START'],
+            motion: { detectors: ['jump', 'handsUp'], settings: {} } } },
+  { id: 'plane', module: './games/plane/game.js', assets: './assets/games/plane/', blurb: 'Jump to climb, squat to dive, dodge the storm',
+    labels: { camera: { jump: 'JUMP', squat: 'SQUAT' }, keyboard: { jump: 'UP ARROW', squat: 'DOWN ARROW' } },
+    meta: { id: 'plane', title: 'Storm Flyer', players: 1, buttons: ['UP', 'DOWN', 'START'],
+            motion: { detectors: ['jump', 'squat', 'handsUp'], settings: {} } } },
+  { id: 'dustroad', module: './games/dustroad/game.js', assets: './assets/games/dustroad/', blurb: 'Stage 1: fight along the road, beat the Scrap King',
+    labels: { camera: { left: 'STEP LEFT', right: 'STEP RIGHT', centre: 'BACK TO THE MIDDLE', punch: 'PUNCH!' },
+              keyboard: { left: 'LEFT ARROW', right: 'RIGHT ARROW', centre: 'LET GO', punch: 'J OR L' } },
+    meta: { id: 'dustroad', title: 'Dust Road', players: 1, buttons: ['LEFT', 'RIGHT', 'X', 'B', 'START'],
+            motion: { detectors: ['sideStep', 'punch', 'handsUp'], settings: { homeGesture: false } } } },
 ];
 
 const ROOT = new URL('../', import.meta.url);
